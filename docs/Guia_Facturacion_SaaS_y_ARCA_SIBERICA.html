@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía Integral de Facturación SaaS, ARCA (AFIP), Caja y Mercado Pago · SIBERICA</title>
+  <style>
+    :root {
+      --bg: #F3F6FA;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --teal: #0066E6;
+      --teal-soft: #E0F2FE;
+      --navy: #061B36;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FCD34D;
+      --amber-ink: #78350F;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --emerald-ink: #065F46;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 27, 54, 0.97);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border-bottom: 3px solid var(--teal);
+      padding: 12px 20px;
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #38BDF8;
+    }
+    .brand-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #f8fafc;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); }
+    .btn-primary {
+      background: var(--teal);
+      border-color: #16A3F7;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #0052BD; }
+
+    .layout {
+      max-width: 1240px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .sidebar h3 {
+      margin: 10px 0 8px 0;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+    }
+    .sidebar h3:first-child { margin-top: 0; }
+    .toc-link {
+      display: block;
+      padding: 7px 10px;
+      margin-bottom: 3px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #334155;
+      text-decoration: none;
+      line-height: 1.35;
+      border-left: 3px solid transparent;
+    }
+    .toc-link:hover {
+      background: #EFF6FF;
+      color: var(--teal);
+      border-left-color: var(--teal);
+    }
+    .main {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 34px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      min-width: 0;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #061B36 0%, #0052BD 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 26px 24px;
+      margin-bottom: 24px;
+    }
+    .hero-card .pill {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #BAE6FD;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero-card h1 {
+      margin: 0 0 8px 0;
+      font-size: 25px;
+      line-height: 1.22;
+      color: #ffffff;
+    }
+    .hero-card p {
+      margin: 0;
+      font-size: 14.5px;
+      color: #cbd5e1;
+      max-width: 780px;
+    }
+    .chapter-anchor {
+      display: block;
+      position: relative;
+      top: -82px;
+      visibility: hidden;
+    }
+    h1.chapter {
+      font-size: 21px;
+      color: var(--navy);
+      border-bottom: 2px solid var(--teal);
+      padding-bottom: 6px;
+      margin: 34px 0 12px 0;
+    }
+    h1.chapter:first-of-type { margin-top: 8px; }
+    h2 {
+      font-size: 16.5px;
+      color: var(--teal);
+      margin: 20px 0 8px 0;
+    }
+    p { margin: 0 0 10px 0; }
+    ul, ol { margin: 6px 0 14px 20px; padding: 0; }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin: 10px 0 16px 0;
+    }
+    .callout {
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin: 14px 0 16px 0;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+    }
+    .callout-info {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+      color: #1E3A8A;
+    }
+    .callout-warn {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-ink);
+    }
+    .callout-ok {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+      color: var(--emerald-ink);
+    }
+    .badge {
+      display: inline-block;
+      background: #E0F2FE;
+      color: #0052BD;
+      border: 1px solid #BAE6FD;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .badge-owner {
+      background: #EEF2FF;
+      color: #3730A3;
+      border-color: #C7D2FE;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 12px 0 18px 0;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+    }
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin: 0 !important;
+      border: none !important;
+    }
+    table.grid th {
+      background: var(--navy);
+      color: #ffffff;
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid #334155;
+      font-weight: 700;
+    }
+    table.grid td {
+      padding: 9px 12px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    table.grid tr:nth-child(even) td { background: #f8fafc; }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px 0;
+    }
+    .flow-step {
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #F8FAFC;
+    }
+    .flow-step strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--teal);
+      margin-bottom: 4px;
+    }
+    .mobile-toc {
+      display: none;
+      margin-bottom: 18px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .mobile-toc summary {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--teal);
+      cursor: pointer;
+    }
+    .mobile-toc-links {
+      margin-top: 10px;
+      display: grid;
+      gap: 4px;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .mobile-toc { display: block; }
+      .main { padding: 20px 16px; }
+      .hero-card h1 { font-size: 20px; }
+    }
+    @media print {
+      .topbar, .sidebar, .mobile-toc { display: none !important; }
+      body { background: #fff; font-size: 10.5pt; }
+      .layout { display: block; margin: 0; padding: 0; }
+      .main { border: none; box-shadow: none; padding: 0; }
+      h1.chapter { page-break-before: always; }
+      h1.chapter:first-of-type { page-break-before: auto; }
+      .callout, .table-wrap, pre { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true" style="border-radius:10px;background:#ffffff;padding:4px;flex-shrink:0;">
+          <rect width="40" height="40" rx="8" fill="#061B36" />
+          <path d="M11 14.5C11 11.46 13.46 9 16.5 9H28V14H16.5C16.22 14 16 14.22 16 14.5C16 14.78 16.22 15 16.5 15H23.5C26.54 15 29 17.46 29 20.5V25.5C29 28.54 26.54 31 23.5 31H12V26H23.5C23.78 26 24 25.78 24 25.5V20.5C24 20.22 23.78 20 23.5 20H16.5C13.46 20 11 17.54 11 14.5Z" fill="#38BDF8" />
+        </svg>
+        <div class="brand-title">
+          <span class="brand-badge">DOCUMENTACIÓN OPERATIVA Y SAAS · ARGENTINA</span>
+          <span class="brand-name">Guía Completa de Facturación SaaS, ARCA (AFIP), Caja y Mercado Pago · SIBERICA</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <a href="Guia_Facturacion_SaaS_y_ARCA_SIBERICA.html" download="Guia_Facturacion_SaaS_y_ARCA_SIBERICA.html" class="btn">Guardar copia (.html)</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h3>Bloque A · Gestión del SaaS</h3>
+      <a href="#cap-1" class="toc-link">1. Los dos circuitos de facturación</a>
+      <a href="#cap-2" class="toc-link">2. Planes, Trials y Estados de Cobro SaaS</a>
+      <a href="#cap-3" class="toc-link">3. Ciclo Automático de Renovación y Scheduler</a>
+      <a href="#cap-4" class="toc-link">4. Mercado Pago B2B, Cambios de Plan y Consola Owner</a>
+
+      <h3>Bloque B · Caja &amp; ARCA del Local</h3>
+      <a href="#cap-5" class="toc-link">5. Configuración Fiscal y Conexión Real ARCA (WSAA/WSFE)</a>
+      <a href="#cap-6" class="toc-link">6. Caja Diaria: Apertura, Cobro Multimedio y Arqueo</a>
+      <a href="#cap-7" class="toc-link">7. Facturas A/B/C, Notas de Crédito (CbtesAsoc) y Cierre Z</a>
+      <a href="#cap-8" class="toc-link">8. Checkout QR Mercado Pago en Mesa vs Factura ARCA</a>
+
+      <h3>Bloque C · Seguridad y Despliegue</h3>
+      <a href="#cap-9" class="toc-link">9. Base de Datos PostgreSQL, Cifrado y Checklist</a>
+    </aside>
+
+    <main class="main">
+      <div class="hero-card">
+        <span class="pill">ARQUITECTURA FINANCIERA Y FISCAL · SIBERICA</span>
+        <h1>Cómo funciona, se configura y se gestiona toda la Facturación en SIBERICA</h1>
+        <p>
+          Manual integral para el <strong>Dueño del SaaS (/owner)</strong> y para la <strong>Administración de cada restaurante (/admin)</strong>: cobro recurrente de suscripciones, renovaciones automáticas, conexión real con ARCA (ex-AFIP), Notas de Crédito, cierres X/Z, exportación contable y cobros QR con Mercado Pago.
+        </p>
+      </div>
+
+      <details class="mobile-toc">
+        <summary>Ver índice de capítulos (9)</summary>
+        <div class="mobile-toc-links">
+          <a href="#cap-1" class="toc-link">1. Los dos circuitos de facturación</a>
+          <a href="#cap-2" class="toc-link">2. Planes, Trials y Estados de Cobro SaaS</a>
+          <a href="#cap-3" class="toc-link">3. Ciclo Automático de Renovación y Scheduler</a>
+          <a href="#cap-4" class="toc-link">4. Mercado Pago B2B, Cambios de Plan y Consola Owner</a>
+          <a href="#cap-5" class="toc-link">5. Configuración Fiscal y Conexión Real ARCA (WSAA/WSFE)</a>
+          <a href="#cap-6" class="toc-link">6. Caja Diaria: Apertura, Cobro Multimedio y Arqueo</a>
+          <a href="#cap-7" class="toc-link">7. Facturas A/B/C, Notas de Crédito (CbtesAsoc) y Cierre Z</a>
+          <a href="#cap-8" class="toc-link">8. Checkout QR Mercado Pago en Mesa vs Factura ARCA</a>
+          <a href="#cap-9" class="toc-link">9. Base de Datos PostgreSQL, Cifrado y Checklist</a>
+        </div>
+      </details>
+
+      <!-- CAPÍTULO 1 -->
+      <section class="chapter-anchor" id="cap-1"></section>
+      <h1 class="chapter">Capítulo 1. Los dos circuitos de facturación en SIBERICA</h1>
+      <p>
+        SIBERICA separa de forma estricta dos circuitos financieros completamente independientes para que nunca se mezclen tus ingresos como plataforma SaaS con las ventas fiscales de cada bar o restaurante:
+      </p>
+
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th width="22%">Dimensión</th>
+              <th width="39%">Circuito A: Facturación B2B del SaaS (Vos ↔ Restaurantes)</th>
+              <th width="39%">Circuito B: Caja y Facturación Fiscal del Local (Restaurante ↔ Comensales)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Quién lo administra</b></td>
+              <td>El <b>Owner Global del SaaS</b> desde <code>/owner</code> y cada dueño de local desde <i>Mi Plan &amp; Suscripción</i>.</td>
+              <td>El <b>Administrador / Cajero del restaurante</b> desde <code>/admin &rarr; Caja y Facturación</code> y <code>/waiter</code>.</td>
+            </tr>
+            <tr>
+              <td><b>Qué se cobra</b></td>
+              <td>Abonos mensuales o anuales de los planes <b>Starter Free ($0)</b>, <b>Pro ($54.900/mes)</b> y <b>Enterprise ($114.900/mes)</b>.</td>
+              <td>Consumos de mesas, mostrador, delivery propio y cobros QR divididos en mesa.</td>
+            </tr>
+            <tr>
+              <td><b>Pasarela / Ente emisor</b></td>
+              <td><b>Mercado Pago Suscripciones</b> (<code>Preapproval</code>), Tarjeta recurrente o Transferencia verificada por el Owner.</td>
+              <td><b>ARCA (ex-AFIP)</b> vía WSAA + WSFEv1 (CAE oficial), Ticket X interno y <b>Mercado Pago Checkout Pro</b> propio del local.</td>
+            </tr>
+            <tr>
+              <td><b>Tablas PostgreSQL</b></td>
+              <td><code>saas_plans</code>, <code>saas_settings</code>, <code>tenants</code>, <code>subscription_invoices</code>, <code>plan_change_requests</code>.</td>
+              <td><code>fiscal_configs</code>, <code>invoices</code>, <code>cash_registers</code>, <code>cash_movements</code>, <code>fiscal_closures</code>, <code>qr_payment_intents</code>.</td>
+            </tr>
+            <tr>
+              <td><b>Planes que lo incluyen</b></td>
+              <td>Todos los restaurantes registrados están bajo este motor de suscripciones.</td>
+              <td><b>Exclusivo Plan Pro y Plan Enterprise</b> (bloqueado en backend en <i>Starter Free</i>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CAPÍTULO 2 -->
+      <section class="chapter-anchor" id="cap-2"></section>
+      <h1 class="chapter">Capítulo 2. Cómo gestiona el SaaS los Planes, Trials y Estados</h1>
+      <span class="badge badge-owner">Circuito SaaS · Owner &amp; Onboarding</span>
+
+      <p>
+        Al arrancar el servidor, SIBERICA inicializa y sincroniza los tres planes base en la tabla <code>saas_plans</code> (editables en tiempo real desde <code>/owner &rarr; Planes &amp; Límites</code> sin tocar código):
+      </p>
+
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Plan</th>
+              <th>Precio Mensual</th>
+              <th>Precio Anual</th>
+              <th>Trial</th>
+              <th>Límites Principales</th>
+              <th>Alcance en Facturación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Starter Free</b><br><code>code: Starter</code></td>
+              <td><b>$0 ARS</b><br>(sin tarjeta)</td>
+              <td><b>$0 ARS</b></td>
+              <td>0 días<br>(no caduca)</td>
+              <td>1 sucursal · 5 mesas · 15 platos · 2 usuarios · 0 consultas IA</td>
+              <td>Sin Caja/ARCA ni cobro QR (solo Carta QR con badge discreto y presencia en <i>¡Quiero Comer!</i>).</td>
+            </tr>
+            <tr>
+              <td><b>Pro</b><br><code>code: Pro</code></td>
+              <td><b>$54.900 ARS</b></td>
+              <td><b>$549.000 ARS</b><br>(2 meses gratis)</td>
+              <td>14 días</td>
+              <td>1 sucursal · 40 mesas · 200 platos · 12 usuarios · 1.500 IA/mes</td>
+              <td><b>Caja, ARCA WSFE, Notas de Crédito, Cierres X/Z, Paquete .zip, Mercado Pago QR</b> y Ticket sin Papel.</td>
+            </tr>
+            <tr>
+              <td><b>Enterprise</b><br><code>code: Enterprise</code></td>
+              <td><b>$114.900 ARS</b></td>
+              <td><b>$1.149.000 ARS</b><br>(2 meses gratis)</td>
+              <td>14 días</td>
+              <td>25 sucursales · 300 mesas · 2.000 platos · 100 usuarios · 15.000 IA/mes</td>
+              <td>Todo Pro multi-sucursal (cajas, ARCA y turnos separados por sede) con cupo ampliado de sucursales, mesas, platos, equipo e IA.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2.1 Estados de suscripción y bloqueo automático</h2>
+      <p>
+        Cada petición del restaurante valida en tiempo real el estado calculado por <code>computeSubscriptionBlockState()</code>:
+      </p>
+      <ul>
+        <li><b><code>trialing</code>:</b> durante los 14 días gratuitos de prueba opera sin restricciones. Si la fecha <code>trial_ends_at</code> vence y todavía no tiene medio de cobro activo, se bloquea la operación con código HTTP <code>402 SUBSCRIPTION_EXPIRED</code>.</li>
+        <li><b><code>active</code>:</b> suscripción paga al día (o plan gratuito <i>Starter Free</i>, que nunca vence). Si un plan pago tiene <code>auto_renew = false</code> y supera <code>current_period_end</code>, el sistema bloquea la operación hasta renovar.</li>
+        <li><b><code>past_due</code>:</b> pago vencido o pendiente. El personal ve el aviso de regularización; el administrador conserva acceso a <i>Mi Plan &amp; Suscripción</i> para abonar o esperar confirmación del Owner.</li>
+        <li><b><code>cancelled</code>:</b> suscripción dada de baja o finalizada sin renovación automática.</li>
+      </ul>
+
+      <div class="callout callout-info">
+        <b>Nota sobre Starter Free ($0/mes):</b> Cuando un restaurante está en <i>Starter Free</i>, la plataforma omite el bloqueo de vencimiento, nunca exige tarjeta al registrarse en <code>/saas</code> ni genera facturas automáticas en $0.
+      </div>
+
+      <!-- CAPÍTULO 3 -->
+      <section class="chapter-anchor" id="cap-3"></section>
+      <h1 class="chapter">Capítulo 3. Ciclo Automático de Renovación y Scheduler SaaS</h1>
+      <span class="badge badge-owner">Automatización · server/scheduler.ts</span>
+
+      <p>
+        SIBERICA ejecuta un planificador interno en segundo plano (<code>startBackgroundScheduler</code>) que corre un primer chequeo a los 45 segundos del inicio y luego verifica periódicamente (con ventana diaria de 23 hs controlada en base de datos para evitar cobros duplicados si reiniciás el servidor).
+      </p>
+
+      <div class="flow-grid">
+        <div class="flow-step">
+          <strong>1. Trial Vencido</strong>
+          Si <code>autoRenew = true</code> y tiene medio de pago configurado, pasa a <code>active</code>, extiende 30/365 días y emite factura <code>paid</code> (<code>REN-TRIAL-...</code>). Si no tiene medio de pago, pasa a <code>past_due</code>.
+        </div>
+        <div class="flow-step">
+          <strong>2. Renovación Activa</strong>
+          Si el período <code>currentPeriodEnd</code> venció y tiene <code>autoRenew = true</code> con medio de pago cargado, renueva +30 o +365 días y registra comprobante <code>REN-...</code> en <code>subscription_invoices</code>.
+        </div>
+        <div class="flow-step">
+          <strong>3. Impago o Baja</strong>
+          Si venció con <code>autoRenew = true</code> pero sin medio de pago válido, marca <code>past_due</code>. Si el local pausó la renovación (<code>autoRenew = false</code>), pasa a <code>cancelled</code>.
+        </div>
+        <div class="flow-step">
+          <strong>4. Ejecución Manual</strong>
+          Desde <code>/owner &rarr; Cobros y Planes</code> podés tocar <b>Ejecutar ciclo de renovaciones</b> en cualquier momento para procesar vencimientos y auditar resultados al instante.
+        </div>
+      </div>
+
+      <!-- CAPÍTULO 4 -->
+      <section class="chapter-anchor" id="cap-4"></section>
+      <h1 class="chapter">Capítulo 4. Mercado Pago Suscripciones (B2B), Cambios de Plan y Consola Owner</h1>
+      <span class="badge badge-owner">Consola Owner (/owner)</span>
+
+      <h2>4.1 Cómo configurar los cobros SaaS con Mercado Pago</h2>
+      <p>
+        Podés cobrar las suscripciones a los restaurantes de forma automática con Mercado Pago Suscripciones (<code>POST https://api.mercadopago.com/preapproval</code>) o gestionar pagos por tarjeta/transferencia verificada:
+      </p>
+      <ol>
+        <li>En <code>/owner &rarr; Configuración Global SaaS</code> (o mediante las variables de entorno <code>SAAS_MP_ACCESS_TOKEN</code> y <code>SAAS_MP_WEBHOOK_SECRET</code>), cargá tus credenciales de productor de Mercado Pago. Ambas se almacenan cifradas en PostgreSQL con <b>AES-256-GCM</b>.</li>
+        <li>Configurá en tu panel de Mercado Pago el Webhook apuntando a:<br><code>https://tudominio.com/api/webhooks/saas/mercadopago</code></li>
+        <li>Cuando un local elige <i>Mercado Pago Suscripciones</i> en <i>Mi Plan &amp; Suscripción</i> (renovando o pagando su plan actual), SIBERICA genera el link de débito automático (<code>init_point</code>), crea la factura en estado <code>pending</code> y al recibir la notificación firmada (<code>x-signature</code> HMAC + verificación contra <code>/preapproval/:id</code>) marca la factura como <code>paid</code> y activa el período.</li>
+        <li>Si todavía no conectaste <code>SAAS_MP_ACCESS_TOKEN</code>, podés operar con <b>Transferencia Bancaria</b> o alta asistida y confirmar manualmente los pagos y planes desde <code>/owner</code>.</li>
+      </ol>
+
+      <h2>4.2 Flujo obligatorio de aprobación en Cambios de Plan</h2>
+      <p>
+        Para evitar errores de facturación o cambios accidentales de categoría, cuando un restaurante solicita cambiar de plan (por ejemplo de <i>Starter Free</i> a <i>Pro</i> o de <i>Pro</i> a <i>Enterprise</i>):
+      </p>
+      <ul>
+        <li>El sistema crea una solicitud en <code>plan_change_requests</code> con estado <code>pending</code> (si el local tenía otra solicitud pendiente anterior, se reemplaza automáticamente) y envía un email de aviso al correo de soporte del SaaS (<code>supportEmail</code>).</li>
+        <li>El restaurante puede cancelar su propia solicitud mientras esté pendiente.</li>
+        <li>Desde el banner superior de <code>/owner</code> o en <i>Cobros y Planes</i>, el Owner hace clic en <b>Confirmar Cambio</b> (activa el plan nuevo, actualiza límites, emite el comprobante en <code>subscription_invoices</code> y notifica por email y WebSocket en vivo al restaurante) o <b>Rechazar</b> con motivo escrito.</li>
+      </ul>
+
+      <h2>4.3 Herramientas de administración financiera del Owner</h2>
+      <p>Desde <code>/owner &rarr; Restaurantes</code> y <code>Cobros y Planes</code> el Owner dispone de control total sin acceder a la base de datos:</p>
+      <ul>
+        <li><b>Ajustar suscripción del local:</b> cambiar plan, cambiar ciclo (<code>Mensual</code> / <code>Anual</code>), cambiar estado (<code>trialing</code>, <code>active</code>, <code>past_due</code>, <code>cancelled</code>), sumar días de cortesía/extensión (<code>extendDays</code>) o activar/pausar <code>autoRenew</code>.</li>
+        <li><b>Suspensión operativa:</b> suspender o reactivar un restaurante (<code>status: suspended / active</code>).</li>
+        <li><b>Editar precios y límites en caliente:</b> modificar tarifas mensuales/anuales, días de prueba, límites de mesas/platos/sucursales y toggles de los 24 módulos en <i>Planes &amp; Límites</i> (los cambios se replican vía Redis/WebSocket al instante).</li>
+      </ul>
+
+      <!-- CAPÍTULO 5 -->
+      <section class="chapter-anchor" id="cap-5"></section>
+      <h1 class="chapter">Capítulo 5. Configuración Fiscal y Conexión Real ARCA (ex-AFIP)</h1>
+      <span class="badge">Circuito Local · Plan Pro y Enterprise</span>
+
+      <p>
+        SIBERICA integra directamente los WebServices SOAP oficiales de <b>ARCA (ex-AFIP)</b> desde el servidor (<code>server/afip.ts</code>), sin intermediarios ni costos por factura emitida:
+      </p>
+      <ul>
+        <li><b>WSAA</b> (<code>wsaahomo.afip.gov.ar</code> / <code>wsaa.afip.gov.ar</code>): firma criptográfica CMS/PKCS#7 con OpenSSL usando el certificado X.509 (<code>.crt</code>) y clave privada RSA (<code>.key</code>) de cada restaurante. El <code>Token</code> y <code>Sign</code> se reutilizan en caché (PostgreSQL) hasta su expiración (~12 hs).</li>
+        <li><b>WSFEv1</b> (<code>wswhomo.afip.gov.ar</code> / <code>servicios1.afip.gov.ar</code>): ejecuta <code>FEDummy</code> (diagnóstico), <code>FECompUltimoAutorizado</code> (último correlativo oficial) y <code>FECAESolicitar</code> (obtención de CAE en tiempo real).</li>
+      </ul>
+
+      <h2>5.1 Cómo tramitar el certificado en ARCA (Paso a paso)</h2>
+      <p>En una PC con OpenSSL instalado, generá la clave privada y la solicitud CSR del restaurante:</p>
+<pre># 1. Generar clave privada RSA de 2048 bits (guardarla en un lugar seguro)
+openssl genrsa -out siberica_privada.key 2048
+
+# 2. Generar CSR reemplazando Razón Social y CUIT (11 dígitos sin guiones)
+openssl req -new -key siberica_privada.key \
+  -subj "/C=AR/O=TU_RAZON_SOCIAL/CN=SIBERICA/serialNumber=CUIT 30712345679" \
+  -out pedido.csr</pre>
+
+      <ol>
+        <li><b>Para Homologación (pruebas):</b> en ARCA habilitá <i>WSASS - Autogestión Certificados Homologación</i>, subí <code>pedido.csr</code>, descargá el <code>.crt</code> y creá la autorización al servicio <code>wsfe</code>.</li>
+        <li><b>Para Producción (facturas válidas reales):</b>
+          <ul>
+            <li>Entrá en ARCA &rarr; <i>Administración de Certificados Digitales</i>, creá un alias (ej. <code>siberica-prod</code>), subí <code>pedido.csr</code> y descargá tu <code>.crt</code> definitivo.</li>
+            <li>Entrá en <i>Administrador de Relaciones de Clave Fiscal &rarr; Nueva Relación</i> y asociá el servicio <b>ARCA &rarr; WebServices &rarr; Facturación Electrónica (<code>wsfe</code>)</b> al alias creado.</li>
+            <li>Entrá en <i>Administración de Puntos de Venta y Domicilios</i> y creá un Punto de Venta exclusivo de tipo <b>RECE - Factura Electrónica Web Services</b> (ej. <code>0002</code>), separado del Facturador Web o controlador fiscal físico.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h2>5.2 Carga en SIBERICA (/admin &rarr; Caja y Facturación)</h2>
+      <ol>
+        <li>Ingresá a la sub-pestaña <b>Configuración Fiscal (AFIP/ARCA)</b>.</li>
+        <li>Completá <b>Razón Social</b>, <b>CUIT</b>, <b>Condición frente al IVA</b> (<i>Responsable Inscripto</i>, <i>Monotributo</i>, <i>Exento</i>), <b>Punto de Venta</b> (4 dígitos), <b>Modo de emisión</b> (<code>Factura Electrónica WebService ARCA WSFE</code> o <code>Ticket Interno No Fiscal</code>), <b>Ingresos Brutos</b>, <b>Inicio de Actividades</b> y <b>Alícuota IVA por defecto</b> (0%, 10.5%, 21% o 27%).</li>
+        <li>Opcional: activá <b>Modo Expreso</b> (<i>Permitir emitir comprobantes sin caja abierta</i>) solo si el local factura sin abrir arqueo de caja diario.</li>
+        <li>En <b>Conexión Real ARCA / AFIP en vivo</b>, elegí <b>Homologación</b> o <b>Producción</b>, subí/pegá el certificado <code>.crt</code> y la clave privada <code>.key</code>, guardá la configuración y tocá <b>Probar Conexión ARCA</b> para confirmar servidores <code>OK</code>, autenticación WSAA y lectura del último comprobante B autorizado.</li>
+      </ol>
+
+      <div class="callout callout-warn">
+        <b>Validación fiscal estricta (Cero CAE simulado):</b> Si un restaurante aún no configuró su CUIT (11 dígitos), certificado <code>.crt</code> y clave privada <code>.key</code> de ARCA, SIBERICA <b>bloquea</b> la emisión de Factura A/B/C y Nota de Crédito A/B/C mostrando los parámetros faltantes. En ese escenario solo se permite emitir <b>Ticket X (Interno No Fiscal)</b> para evitar comprobantes inválidos.
+      </div>
+
+      <!-- CAPÍTULO 6 -->
+      <section class="chapter-anchor" id="cap-6"></section>
+      <h1 class="chapter">Capítulo 6. Caja Diaria: Apertura, Cobro Multimedio y Arqueo</h1>
+      <span class="badge">Caja Operativa · Plan Pro y Enterprise</span>
+
+      <ul>
+        <li><b>Apertura de Turno de Caja por Sucursal:</b> al iniciar la jornada, el cajero abre caja indicando el fondo inicial de efectivo en ARS. Cada cobro en efectivo, tarjeta, transferencia o Mercado Pago queda vinculado a ese turno abierto.</li>
+        <li><b>Cobro Multimedio y División:</b> al cobrar una mesa, pedido de mostrador o venta directa, podés dividir el total entre varios medios de pago en la misma factura (ej. mitad Efectivo + mitad Transferencia), aplicar propinas y descuentos (si supera el % permitido para el usuario, pide <b>PIN de Supervisor + motivo</b>).</li>
+        <li><b>Movimientos Manuales de Caja:</b> registrá ingresos adicionales o egresos (ej. pago a proveedores, hielo, retiros de efectivo) con categoría y medio de pago.</li>
+        <li><b>Cierre de Caja y Arqueo por Billetes:</b> al cerrar turno, contás los billetes por denominación (<code>$20.000</code>, <code>$10.000</code>, <code>$2.000</code>, <code>$1.000</code>, etc. + monedas). SIBERICA calcula el efectivo esperado (<code>apertura + ventas en efectivo + ingresos - egresos - reversas</code>) y registra la diferencia exacta en <code>cash_registers</code>.</li>
+      </ul>
+
+      <!-- CAPÍTULO 7 -->
+      <section class="chapter-anchor" id="cap-7"></section>
+      <h1 class="chapter">Capítulo 7. Facturas A/B/C, Notas de Crédito (CbtesAsoc), Cierre Z y Contador</h1>
+      <span class="badge">Emisión Fiscal y Contabilidad · Plan Pro y Enterprise</span>
+
+      <h2>7.1 Tipos de comprobante soportados ante ARCA</h2>
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Comprobante</th>
+              <th>Código ARCA</th>
+              <th>Receptor y Reglas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Factura A</b> / <b>Nota de Crédito A</b></td>
+              <td><code>1</code> / <code>3</code></td>
+              <td>Requiere <b>CUIT</b> (<code>DocTipo 80</code>) y <code>CondicionIVAReceptorId</code> válido (Responsable Inscripto / Monotributista según RG 5616). Discrimina neto gravado e IVA.</td>
+            </tr>
+            <tr>
+              <td><b>Factura B</b> / <b>Nota de Crédito B</b></td>
+              <td><code>6</code> / <code>8</code></td>
+              <td>Consumidor Final (<code>DocTipo 99</code> o <code>96</code> DNI). Si el importe supera el tope vigente o se ingresa DNI/CUIT, identifica al receptor.</td>
+            </tr>
+            <tr>
+              <td><b>Factura C</b> / <b>Nota de Crédito C</b></td>
+              <td><code>11</code> / <code>13</code></td>
+              <td>Para locales adheridos al Régimen Simplificado (<b>Monotributo</b>) o Exentos; emite sin discriminación de IVA.</td>
+            </tr>
+            <tr>
+              <td><b>Ticket X (Interno)</b></td>
+              <td>Interno</td>
+              <td>Comprobante operativo interno del local; registra el cobro en caja sin comunicarse con ARCA ni consumir numeración fiscal.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>7.2 Anulación contable: Notas de Crédito con <code>CbtesAsoc</code></h2>
+      <p>
+        Las facturas emitidas ante ARCA nunca se borran. Para anular un comprobante por error o devolución, hacé clic en <b>Emitir Nota de Crédito</b> desde el listado de comprobantes:
+      </p>
+      <ul>
+        <li>Si la política antifraude del empleado restringe anulaciones (<code>canIssueCreditNotes = false</code>), exige autorización previa con <b>PIN de Supervisor</b>.</li>
+        <li>Para Factura A, B o C, SIBERICA envía automáticamente a ARCA WSFEv1 el nodo XML <code>&lt;ar:CbtesAsoc&gt;</code> referenciando el <b>tipo de comprobante, punto de venta y número oficial de la factura original</b>, obteniendo su propio CAE de Nota de Crédito.</li>
+        <li>Marca la factura original como <code>voided_by_credit_note</code>, inserta el comprobante negativo y genera la reversa automática en <code>cash_movements</code> si corresponde.</li>
+      </ul>
+
+      <h2>7.3 QR Fiscal, Ticket sin Papel, Cierres X/Z y Paquete Contable .zip</h2>
+      <ul>
+        <li><b>QR Fiscal RG 4892:</b> la vista de impresión térmica 58/80 mm incluye automáticamente el código QR oficial codificado en Base64 apuntando a <code>https://www.afip.gob.ar/fe/qr/?p=...</code>.</li>
+        <li><b>Ticket sin Papel:</b> desde el comprobante podés enviarlo por <b>Email (SMTP)</b> o abrir un enlace directo de <b>WhatsApp Web (<code>wa.me</code> a costo $0)</b> al cliente en un clic.</li>
+        <li><b>Reportes X y Cierres Z:</b> el <b>Reporte X</b> permite auditar el parcial del turno sin cerrar caja; el <b>Cierre Z</b> consolida el rango de comprobantes, neto, IVA y totales por medio de pago en <code>fiscal_closures</code>.</li>
+        <li><b>Descarga para el Estudio Contable:</b> botón directo para bajar <b>Libro IVA Ventas (CSV)</b>, <b>Movimientos de Caja (CSV)</b> o el <b>Paquete Contable <code>.zip</code></b> (que reúne <code>libro_iva_ventas.csv</code>, <code>movimientos_caja.csv</code>, <code>cierres_xz.csv</code>, <code>facturas_detalle.json</code> y <code>resumen_contable.txt</code>).</li>
+      </ul>
+
+      <!-- CAPÍTULO 8 -->
+      <section class="chapter-anchor" id="cap-8"></section>
+      <h1 class="chapter">Capítulo 8. Checkout QR Mercado Pago en Mesa vs Facturación Fiscal</h1>
+      <span class="badge">Cobros Digitales · Plan Pro y Enterprise</span>
+
+      <p>
+        Desde <code>/admin &rarr; Medios de Pago</code> cada restaurante conecta su propia cuenta de <b>Mercado Pago</b> (<code>Access Token APP_USR-...</code>, <code>Webhook Secret</code> y link/alias alternativo):
+      </p>
+      <ol>
+        <li><b>En la mesa (<code>/qr</code>):</b> el comensal entra a <i>Ver mi cuenta / Pagar</i> y elige pagar la <b>cuenta completa</b>, <b>dividir en partes iguales</b> (2 a 20 personas) o <b>pagar solo sus ítems</b>, sumando propina opcional.</li>
+        <li><b>Preferencia e idempotencia:</b> SIBERICA crea una preferencia en <code>api.mercadopago.com/checkout/preferences</code> con <code>external_reference: "restia:&lt;tenantId&gt;:&lt;intentId&gt;"</code> y clave de idempotencia única en PostgreSQL.</li>
+        <li><b>Conciliación automática:</b> cuando Mercado Pago avisa a <code>/api/webhooks/mercadopago/:tenantId</code>, el servidor valida la firma HMAC <code>x-signature</code>, consulta el estado real del pago en <code>/v1/payments/:id</code>, marca los pedidos de la mesa como <code>paid</code> y registra el ingreso en caja como <code>venta_qr</code>.</li>
+      </ol>
+
+      <div class="callout callout-info">
+        <b>Diferencia clave entre Cobro QR y Factura ARCA:</b> Cuando un cliente paga su mesa por Mercado Pago QR, la mesa queda cobrada automáticamente en Salón y Caja, pero <b>no se dispara una Factura A/B/C automática</b> (porque muchos clientes no la solicitan o piden otro CUIT). Si el cliente pide factura fiscal después del pago QR, el cajero la emite desde Caja con el importe correspondiente para obtener su CAE ante ARCA.
+      </div>
+
+      <!-- CAPÍTULO 9 -->
+      <section class="chapter-anchor" id="cap-9"></section>
+      <h1 class="chapter">Capítulo 9. Base de Datos PostgreSQL, Cifrado y Checklist de Producción</h1>
+      <span class="badge badge-owner">Seguridad, Auditoría y Puesta en Marcha</span>
+
+      <h2>9.1 Dónde persiste cada dato y cómo se protege</h2>
+      <ul>
+        <li><b>Cifrado en reposo (AES-256-GCM):</b> tanto la clave privada <code>.key</code> y los tickets WSAA de ARCA de cada restaurante como los Access Tokens y Webhook Secrets de Mercado Pago (del local y del SaaS), SMTP y WhatsApp se cifran en PostgreSQL usando la variable de entorno <code>ENCRYPTION_KEY</code> (<code>server/cryptoSecrets.ts</code>). Ninguna credencial privada viaja al navegador.</li>
+        <li><b>Aislamiento multi-tenant por Row-Level Security (RLS):</b> la aplicación ejecuta consultas CRUD con el rol restringido <code>siberica_app</code> bajo transacciones aisladas por <code>tenantId</code> en las 35 tablas operativas.</li>
+        <li><b>Auditoría completa:</b> cada cambio de configuración fiscal, apertura/cierre de caja, factura, Nota de Crédito, Cierre Z, cobro QR o cambio de plan queda registrado de forma inmutable en <code>audit_logs</code>.</li>
+      </ul>
+
+      <h2>9.2 Checklist rápido de puesta en marcha</h2>
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th width="50%">Checklist para vos (Dueño del SaaS)</th>
+              <th width="50%">Checklist para cada Restaurante Cliente (Pro / Enterprise)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <ol style="margin:0 0 0 16px;">
+                  <li>Definir en producción <code>SESSION_SECRET</code> y <code>ENCRYPTION_KEY</code> (mín. 32 caracteres; resguardar copia porque descifra secretos en BD).</li>
+                  <li>Configurar <code>SMTP_*</code> para envío real de códigos de alta, recupero de clave y comprobantes SaaS.</li>
+                  <li>Opcional: cargar <code>SAAS_MP_ACCESS_TOKEN</code> y <code>SAAS_MP_WEBHOOK_SECRET</code> en <code>/owner</code> para cobro automático con Mercado Pago Suscripciones (o cobrar por transferencia y aprobar en <code>/owner</code>).</li>
+                  <li>Revisar tarifas y límites de los 3 planes en <code>/owner &rarr; Planes &amp; Límites</code>.</li>
+                  <li>Activar backups diarios automáticos de PostgreSQL.</li>
+                </ol>
+              </td>
+              <td>
+                <ol style="margin:0 0 0 16px;">
+                  <li>Cargar Razón Social, CUIT, Condición IVA y Punto de Venta RECE en <i>Caja y Facturación &rarr; Configuración Fiscal</i>.</li>
+                  <li>Generar clave <code>.key</code> + CSR, tramitar el <code>.crt</code> en ARCA (primero Homologación, luego Producción) y habilitar el WebService <code>wsfe</code>.</li>
+                  <li>Subir <code>.crt</code> y <code>.key</code> en SIBERICA y presionar <b>Probar Conexión ARCA</b> hasta ver estado <code>OK</code>.</li>
+                  <li>Si cobra por QR en mesa, cargar su propio <code>Access Token</code> de Mercado Pago en <i>Medios de Pago</i>.</li>
+                  <li>Abrir caja al inicio de cada turno, hacer Cierre Z al finalizar y exportar el Paquete <code>.zip</code> mensual para su contador.</li>
+                </ol>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

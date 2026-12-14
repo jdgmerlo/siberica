@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reel Interactivo 02 — Salón, Cocina KDS y Stock por Receta | SIBERICA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; background: #031022; color: #F8FAFC; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 36px; padding: 28px; }
+    .phone-frame { width: 380px; height: 675px; border-radius: 36px; border: 6px solid #1E293B; background: #061B36; position: relative; overflow: hidden; box-shadow: 0 32px 80px rgba(0,0,0,0.65); display: flex; flex-direction: column; justify-content: space-between; padding: 22px; }
+    .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; }
+    .grad { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,27,54,0.92) 0%, rgba(6,27,54,0.72) 48%, rgba(6,27,54,0.98) 100%); }
+    .rel { position: relative; z-index: 2; }
+    .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .bar { height: 4px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; cursor: pointer; }
+    .bar > div { height: 100%; width: 0%; background: #F59E0B; }
+    .header { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: 0.12em; font-size: 14px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .pill { background: #F59E0B; color: #061B36; padding: 5px 11px; border-radius: 8px; font-size: 11px; font-weight: 900; }
+    .tag { display: inline-block; margin-top: 14px; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: #FBBF24; text-transform: uppercase; }
+    .h1 { margin-top: 6px; font-size: 26px; font-weight: 900; line-height: 1.1; }
+    .sub { margin-top: 8px; font-size: 14px; color: #CBD5E1; line-height: 1.4; }
+    .stage { height: 315px; margin: 12px 0; border-radius: 22px; border: 2px solid rgba(255,255,255,0.18); background: #0B1220; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .stage img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .sim-card { padding: 18px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .sim-row { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .sim-btn { background: #F59E0B; color: #061B36; border: none; border-radius: 11px; padding: 11px; font-weight: 900; font-size: 13px; cursor: pointer; }
+    .controls { display: flex; gap: 8px; }
+    .btn { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .btn.primary { background: #F59E0B; border-color: #F59E0B; color: #061B36; }
+    .panel { max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
+    .script-box { background: #0B1F3A; border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; padding: 20px; }
+    .scene-item { padding: 10px 12px; border-radius: 10px; cursor: pointer; margin-top: 8px; border: 1px solid transparent; font-size: 13px; color: #CBD5E1; }
+    .scene-item.active { background: rgba(245,158,11,0.18); border-color: #F59E0B; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <img class="bg-img" src="../../imagenes/foto_presentacion_salon.jpg" alt="" />
+    <div class="grad"></div>
+    <div class="rel">
+      <div class="bars">
+        <div class="bar" onclick="goScene(0)"><div id="b0"></div></div>
+        <div class="bar" onclick="goScene(1)"><div id="b1"></div></div>
+        <div class="bar" onclick="goScene(2)"><div id="b2"></div></div>
+        <div class="bar" onclick="goScene(3)"><div id="b3"></div></div>
+      </div>
+      <div class="header">
+        <div class="brand"><img src="../../logos/siberica_logo_oficial.png" alt="SIBERICA" /><span>SIBERICA</span></div>
+        <span class="pill">REEL 02 · KDS + STOCK</span>
+      </div>
+      <div id="tag" class="tag"></div>
+      <div id="title" class="h1"></div>
+      <div id="sub" class="sub"></div>
+    </div>
+
+    <div id="stage" class="stage rel"></div>
+
+    <div class="controls rel">
+      <button class="btn primary" id="toggleBtn" onclick="togglePlay()">⏸ Pausar</button>
+      <button class="btn" onclick="nextScene()">Siguiente escena →</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 style="font-size:24px;font-weight:900;">Reel 02 Interactivo: Mozos + Cocina KDS + Stock</h2>
+    <p style="font-size:14px;color:#94A3B8;line-height:1.5;">
+      Demuestra cómo un pedido en salón dispara en tiempo real la pantalla oscura de cocina y descuenta automáticamente ingredientes del stock.
+    </p>
+    <div class="script-box">
+      <div style="font-size:12px;font-weight:800;color:#FBBF24;letter-spacing:0.1em;">GUION LOCUCIÓN / SUBTÍTULOS (12–15 SEGUNDOS)</div>
+      <div id="sceneList"></div>
+    </div>
+    <a href="../reel_02_salon_cocina_stock.mp4" download style="display:inline-block;text-align:center;text-decoration:none;background:#10B981;color:#052E16;font-weight:900;padding:13px 18px;border-radius:12px;">⬇ Descargar MP4 listo para Instagram Reels</a>
+  </div>
+
+  <script>
+    const SCENES = [
+      {
+        dur: 3500,
+        tag: '01 · EL CAOS EN HORA PICO',
+        title: '¿Comandas perdidas y gritos en la cocina?',
+        sub: 'Los papeles perdidos duplican platos y frenan todo el servicio.',
+        voice: '“¿Todavía usás comandas de papel que se pierden justo el sábado a la noche?”',
+        render: () => '<img src="../../imagenes/foto_presentacion_salon.jpg" alt="Servicio" />'
+      },
+      {
+        dur: 3800,
+        tag: '02 · APP MÓVIL MOZOS',
+        title: 'El mozo opera el salón desde el bolsillo',
+        sub: 'Mesas libres, pedidos en vivo, llamados y cambio rápido de usuario por PIN.',
+        voice: '“El mozo confirma el pedido en un toque desde su celular y automáticamente aparece en cocina y barra.”',
+        render: () => '<img src="../../capturas/08_app_mozos_salon_mobile.png" alt="App Mozos" />'
+      },
+      {
+        dur: 4000,
+        tag: '03 · COCINA KDS + STOCK',
+        title: 'Comandas ordenadas y stock al día',
+        sub: 'Cada plato listo avisa al mozo y descuenta la receta del inventario.',
+        voice: '“Cocina ve tiempos y alergias en pantalla oscura. Cuando sale el plato, descuenta stock por receta.”',
+        render: () => '<img src="../../capturas/09_monitor_cocina_kds_desktop.png" alt="Cocina KDS" />'
+      },
+      {
+        dur: 3500,
+        tag: '04 · SIMULACIÓN + CTA',
+        title: 'Plan Pro completo: $54.900/mes',
+        sub: 'Salón + KDS + Caja AFIP/ARCA + Stock por receta. 14 días gratis.',
+        voice: '“Ordená tu restaurante hoy con 14 días gratis. Escribinos “PRO” por mensaje directo.”',
+        render: () => `
+          <div class="sim-card">
+            <div class="sim-row"><span>Bife de Chorizo 400g</span><strong style="color:#FBBF24;">En fuego · 04m</strong></div>
+            <div class="sim-row"><span>Stock Carne Angus</span><strong style="color:#34D399;">-0.40 kg descontado</strong></div>
+            <button class="sim-btn" onclick="this.textContent='✓ Comanda lista · Mozo notificado en vivo'">Marcar Plato Listo en KDS</button>
+          </div>`
+      }
+    ];
+
+    let idx = 0, elapsed = 0, playing = true, last = performance.now();
+    const listEl = document.getElementById('sceneList');
+    SCENES.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'scene-item';
+      div.id = 'sc_' + i;
+      div.innerHTML = '<strong>' + s.tag + '</strong><br/>' + s.voice;
+      div.onclick = () => goScene(i);
+      listEl.appendChild(div);
+    });
+    function renderScene() {
+      const s = SCENES[idx];
+      document.getElementById('tag').textContent = s.tag;
+      document.getElementById('title').textContent = s.title;
+      document.getElementById('sub').textContent = s.sub;
+      document.getElementById('stage').innerHTML = s.render();
+      SCENES.forEach((_, i) => {
+        document.getElementById('sc_' + i).classList.toggle('active', i === idx);
+        document.getElementById('b' + i).style.width = i < idx ? '100%' : '0%';
+      });
+    }
+    function goScene(i) { idx = i; elapsed = 0; renderScene(); }
+    function nextScene() { goScene((idx + 1) % SCENES.length); }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('toggleBtn').textContent = playing ? '⏸ Pausar' : '▶ Reproducir';
+      last = performance.now();
+    }
+    function tick(now) {
+      const dt = now - last;
+      last = now;
+      if (playing) {
+        elapsed += dt;
+        document.getElementById('b' + idx).style.width = Math.min(100, (elapsed / SCENES[idx].dur) * 100) + '%';
+        if (elapsed >= SCENES[idx].dur) nextScene();
+      }
+      requestAnimationFrame(tick);
+    }
+    renderScene();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

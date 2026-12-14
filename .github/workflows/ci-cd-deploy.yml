@@ -1,0 +1,282 @@
+name: SIBERICA CI/CD — Testing & Producción
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Ambiente a desplegar manualmente"
+        required: true
+        default: "testing"
+        type: choice
+        options:
+          - testing
+          - production
+
+concurrency:
+  group: siberica-cicd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: CI · Lint, Build & Suite de Pruebas (31 tests)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: siberica_ci
+          POSTGRES_USER: siberica_ci
+          POSTGRES_PASSWORD: siberica_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U siberica_ci -d siberica_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=3s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      APP_URL: http://localhost:3000
+      SQL_HOST: 127.0.0.1
+      SQL_USER: siberica_ci
+      SQL_PASSWORD: siberica_ci_password
+      SQL_DB_NAME: siberica_ci
+      SQL_MIGRATION_USER: siberica_ci
+      SQL_MIGRATION_PASSWORD: siberica_ci_password
+      SQL_ADMIN_USER: siberica_ci
+      SQL_ADMIN_PASSWORD: siberica_ci_password
+      REDIS_URL: redis://127.0.0.1:6379
+      SESSION_SECRET: ci-session-secret-key-at-least-32-chars-long
+      OWNER_EMAIL: owner-ci@siberica.test
+      OWNER_PASSWORD: CiOwnerPassword123!
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Validar tipos TypeScript (npm run lint)
+        run: npm run lint
+
+      - name: Compilar frontend Vite (npm run build)
+        run: npm run build
+
+      - name: Sincronizar esquema Drizzle en PostgreSQL CI
+        run: npm run db:push
+
+      - name: Ejecutar suite completa de pruebas (npm test)
+        run: npm test
+
+  build-and-push-image:
+    name: Build & Push Imagen Docker (GHCR)
+    needs: ci
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar QEMU y Buildx
+        uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login en GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Definir etiqueta de imagen por rama
+        id: tag
+        run: |
+          echo "repo=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "env_tag=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "env_tag=testing" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Construir y publicar imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64,linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ghcr.io/${{ steps.tag.outputs.repo }}:${{ steps.tag.outputs.env_tag }}
+            ghcr.io/${{ steps.tag.outputs.repo }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-testing:
+    name: Deploy a Testing / Staging
+    needs: [ci, build-and-push-image]
+    if: >-
+      always() &&
+      needs.ci.result == 'success' &&
+      (needs.build-and-push-image.result == 'success' || needs.build-and-push-image.result == 'skipped') &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/develop') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target_env == 'testing'))
+    runs-on: ubuntu-latest
+    environment: testing
+
+    steps:
+      - name: Verificar si hay servidor Testing configurado
+        id: check_host
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_SSH_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Aviso: DEPLOY_HOST o DEPLOY_SSH_KEY no configurados en environment 'testing'. Deploy omitido."
+          fi
+          if [ -n "$HEALTHCHECK_URL" ]; then
+            echo "has_healthcheck=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_healthcheck=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Desplegar por SSH en Testing (Docker Compose)
+        if: steps.check_host.outputs.configured == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/siberica-testing' }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          {
+            printf 'DEPLOY_PATH=%q GITHUB_ACTOR=%q GHCR_TOKEN=%q\n' "$DEPLOY_PATH" "$GITHUB_ACTOR" "${GHCR_TOKEN:-}"
+            cat << 'EOF'
+              set -euo pipefail
+              cd "$DEPLOY_PATH"
+              if [ -n "${GHCR_TOKEN:-}" ]; then
+                printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+              fi
+              docker compose pull app
+              docker compose up -d app
+EOF
+          } | ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "bash -s"
+
+      - name: Verificar Healthcheck de Testing
+        if: steps.check_host.outputs.configured == 'true' && steps.check_host.outputs.has_healthcheck == 'true'
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          sleep 5
+          curl -fsS --retry 5 --retry-delay 4 "$HEALTHCHECK_URL"
+
+  deploy-production:
+    name: Deploy a Producción
+    needs: [ci, build-and-push-image]
+    if: >-
+      always() &&
+      needs.ci.result == 'success' &&
+      (needs.build-and-push-image.result == 'success' || needs.build-and-push-image.result == 'skipped') &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target_env == 'production'))
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Verificar si hay servidor Producción configurado
+        id: check_host
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_SSH_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Aviso: DEPLOY_HOST o DEPLOY_SSH_KEY no configurados en environment 'production'. Deploy omitido."
+          fi
+          if [ -n "$HEALTHCHECK_URL" ]; then
+            echo "has_healthcheck=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_healthcheck=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Desplegar por SSH en Producción (Docker Compose)
+        if: steps.check_host.outputs.configured == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/siberica' }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          {
+            printf 'DEPLOY_PATH=%q GITHUB_ACTOR=%q GHCR_TOKEN=%q\n' "$DEPLOY_PATH" "$GITHUB_ACTOR" "${GHCR_TOKEN:-}"
+            cat << 'EOF'
+              set -euo pipefail
+              cd "$DEPLOY_PATH"
+              if [ -n "${GHCR_TOKEN:-}" ]; then
+                printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+              fi
+              docker compose pull app
+              docker compose up -d app
+EOF
+          } | ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "bash -s"
+
+      - name: Verificar Healthcheck de Producción
+        if: steps.check_host.outputs.configured == 'true' && steps.check_host.outputs.has_healthcheck == 'true'
+        env:
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        run: |
+          sleep 5
+          curl -fsS --retry 5 --retry-delay 4 "$HEALTHCHECK_URL"

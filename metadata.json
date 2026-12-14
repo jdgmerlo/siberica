@@ -1,0 +1,6 @@
+{
+  "name": "RestIA",
+  "description": "Plataforma SaaS multi-tenant para restaurantes con carta digital QR, asistente IA conversacional, gestión de salón, cocina KDS y administración global.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

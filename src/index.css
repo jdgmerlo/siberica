@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  :root {
+    --restia-canvas: #F3F6FA;
+    --restia-surface: #FFFFFF;
+    --restia-obsidian: #061B36;
+    --restia-obsidian-elevated: #0C284D;
+    --restia-border: #DCE5F0;
+    --restia-accent: #0066E6;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--restia-canvas);
+    color: var(--restia-obsidian);
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0066E6;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Subtle refined scrollbars for horizontal tabs & dense tables */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* White-Label Custom Tenant Palette (Planes Pro y Enterprise) */
+html[data-tenant-themed="true"] body {
+  background-color: var(--restia-canvas);
+}
+
+html[data-tenant-themed="true"] :focus-visible {
+  outline-color: var(--restia-accent);
+}
+
+html[data-tenant-themed="true"] .bg-blue-600,
+html[data-tenant-themed="true"] .bg-blue-700 {
+  background-color: var(--restia-accent) !important;
+  color: var(--restia-accent-contrast) !important;
+}
+
+html[data-tenant-themed="true"] .bg-blue-800,
+html[data-tenant-themed="true"] .hover\:bg-blue-800:hover,
+html[data-tenant-themed="true"] .hover\:bg-blue-700:hover,
+html[data-tenant-themed="true"] .hover\:bg-blue-600:hover {
+  background-color: var(--restia-accent-hover) !important;
+  color: var(--restia-accent-contrast) !important;
+}
+
+html[data-tenant-themed="true"] .bg-blue-50,
+html[data-tenant-themed="true"] .bg-sky-50,
+html[data-tenant-themed="true"] .bg-sky-50\/70,
+html[data-tenant-themed="true"] .bg-blue-50\/70,
+html[data-tenant-themed="true"] .bg-blue-50\/60,
+html[data-tenant-themed="true"] .hover\:bg-blue-50:hover,
+html[data-tenant-themed="true"] .hover\:bg-sky-50:hover {
+  background-color: var(--restia-accent-soft) !important;
+}
+
+html[data-tenant-themed="true"] .text-blue-700,
+html[data-tenant-themed="true"] .text-blue-800,
+html[data-tenant-themed="true"] .text-blue-900 {
+  color: var(--restia-accent-deep) !important;
+}
+
+html[data-tenant-themed="true"] .text-sky-300,
+html[data-tenant-themed="true"] .text-sky-400 {
+  color: var(--restia-accent-on-dark) !important;
+}
+
+html[data-tenant-themed="true"] .border-blue-600,
+html[data-tenant-themed="true"] .border-blue-700,
+html[data-tenant-themed="true"] .border-blue-200,
+html[data-tenant-themed="true"] .border-blue-300,
+html[data-tenant-themed="true"] .border-sky-200,
+html[data-tenant-themed="true"] .border-sky-300 {
+  border-color: var(--restia-accent-border) !important;
+}
+
+html[data-tenant-themed="true"] .ring-blue-700 {
+  --tw-ring-color: var(--restia-accent) !important;
+}
+
+html[data-tenant-themed="true"] .bg-\[\#061B36\] {
+  background-color: var(--restia-obsidian) !important;
+}
+
+html[data-tenant-themed="true"] .bg-\[\#F3F6FA\] {
+  background-color: var(--restia-canvas) !important;
+}

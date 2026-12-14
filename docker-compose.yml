@@ -1,0 +1,110 @@
+services:
+  postgres:
+    image: ghcr.io/jdgmerlo/siberica/postgres:latest
+    container_name: siberica-postgres
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal_net
+    environment:
+      POSTGRES_DB: siberica
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SQL_MIGRATION_PASSWORD:-${SQL_PASSWORD}}
+      SQL_MIGRATION_USER: siberica_migration
+      SQL_MIGRATION_PASSWORD: ${SQL_MIGRATION_PASSWORD:-${SQL_PASSWORD}}
+      SQL_USER: siberica_app
+      SQL_PASSWORD: ${SQL_PASSWORD:?Configura SQL_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siberica_migration -d siberica"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: siberica-redis
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal_net
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Configura REDIS_PASSWORD}
+    command:
+      - sh
+      - -c
+      - exec redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --save "" --requirepass "$REDIS_PASSWORD"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  app:
+    image: ghcr.io/jdgmerlo/siberica:latest
+    container_name: siberica-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - edge_net
+      - internal_net
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT:-3000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      SESSION_SECRET: ${SESSION_SECRET:?Configura SESSION_SECRET (min 16 chars)}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Configura ENCRYPTION_KEY (min 16 chars)}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DATABASE_URL_APP: ${DATABASE_URL_APP:-}
+      DATABASE_URL_MIGRATION: ${DATABASE_URL_MIGRATION:-}
+      SQL_HOST: postgres
+      SQL_PORT: 5432
+      SQL_DB_NAME: siberica
+      SQL_SSL_MODE: disable
+      SQL_USER: siberica_app
+      SQL_PASSWORD: ${SQL_PASSWORD:?Configura SQL_PASSWORD}
+      SQL_MIGRATION_USER: siberica_migration
+      SQL_MIGRATION_PASSWORD: ${SQL_MIGRATION_PASSWORD:-${SQL_PASSWORD}}
+      SQL_POOL_MAX: ${SQL_POOL_MAX:-40}
+      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      SAAS_MP_ACCESS_TOKEN: ${SAAS_MP_ACCESS_TOKEN:-}
+      SAAS_MP_WEBHOOK_SECRET: ${SAAS_MP_WEBHOOK_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
+
+networks:
+  edge_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:

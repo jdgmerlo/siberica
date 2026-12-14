@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flyer Oficial — SIBERICA Plan Enterprise</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: #e2e8f0;
+      color: #061B36;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      max-width: 860px;
+      margin: 0 auto 14px;
+      background: #061B36;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .toolbar button {
+      background: #0066E6;
+      color: #FFFFFF;
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .flyer {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+    }
+    .hero {
+      background: linear-gradient(135deg, #041226 0%, #061B36 55%, #0C284D 100%);
+      color: #fff;
+      padding: 34px 38px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .tag {
+      display: inline-block;
+      background: rgba(22, 163, 247, 0.20);
+      border: 1px solid #16A3F7;
+      color: #38BDF8;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .hero h1 { margin: 0 0 10px; font-size: 31px; line-height: 1.12; letter-spacing: -0.025em; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14.5px; line-height: 1.5; }
+    .price-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+    .price-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #38BDF8; font-weight: 800; }
+    .price-card .amount { font-size: 33px; font-weight: 900; margin: 5px 0 2px; color: #fff; }
+    .price-card .period { font-size: 12.5px; color: #cbd5e1; }
+    .price-card .annual { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); font-size: 12px; color: #38BDF8; font-weight: 700; }
+
+    .body { padding: 28px 38px 34px; }
+    h2 { margin: 0 0 14px; font-size: 18px; color: #061B36; }
+    .exclusives {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .exc {
+      background: linear-gradient(180deg, #F0F7FF 0%, #ffffff 100%);
+      border: 1.5px solid #BAE6FD;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .exc .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #061B36;
+      background: #E0F2FE;
+      padding: 3px 8px;
+      border-radius: 5px;
+      margin-bottom: 9px;
+    }
+    .exc strong { display: block; font-size: 15px; margin-bottom: 6px; color: #061B36; }
+    .exc p { margin: 0; font-size: 13px; color: #475569; line-height: 1.45; }
+
+    .summary-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 20px;
+      background: #f8fafc;
+      margin-bottom: 22px;
+    }
+    .summary-box h3 { margin: 0 0 8px; font-size: 15px; color: #061B36; }
+    .summary-box p { margin: 0; font-size: 13.5px; color: #334155; line-height: 1.5; }
+
+    .quotas {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .q {
+      background: #061B36;
+      color: #fff;
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .q strong { display: block; font-size: 20px; color: #38BDF8; }
+    .q span { font-size: 11.5px; color: #cbd5e1; }
+
+    .footer-cta {
+      background: #061B36;
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .footer-cta strong { font-size: 15.5px; color: #38BDF8; display: block; }
+    .footer-cta span { font-size: 12.5px; color: #cbd5e1; }
+    .footer-url {
+      background: #0066E6;
+      color: #FFFFFF;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+    [contenteditable="true"] { outline: none; border-bottom: 1px dashed rgba(255,255,255,0.45); }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .flyer { box-shadow: none; border-radius: 0; }
+    }
+    @media (max-width: 720px) {
+      .hero, .exclusives, .quotas { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Flyer Comercial Oficial · Plan Enterprise (hacé clic en el contacto inferior para editar antes de exportar a PDF).</span>
+    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <section class="flyer">
+    <header class="hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="display:inline-flex;width:36px;height:36px;border-radius:9px;background:#fff;padding:3px;overflow:hidden;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></span><span class="tag" style="margin-bottom:0;">SIBERICA · Plan Enterprise</span></div>
+        <h1>Escala multi-sucursal, alto volumen operativo y gestión centralizada</h1>
+        <p>
+          Pensado para grupos gastronómicos, franquicias, cadenas y patios cerveceros con alto volumen de operación que necesitan consolidar hasta 25 sedes, cajas y cupos de IA.
+        </p>
+      </div>
+      <div class="price-card">
+        <div class="label">Enterprise</div>
+        <div class="amount">$114.900</div>
+        <div class="period">ARS / mes · 14 días gratis</div>
+        <div class="annual">Anual: $1.149.000 (2 meses bonificados)</div>
+      </div>
+    </header>
+
+    <div class="body">
+      <h2>3 Potenciadores Exclusivos del Plan Enterprise</h2>
+      <div class="exclusives">
+        <div class="exc">
+          <span class="badge">Multi-Sede</span>
+          <strong>Gestión Multi-Sucursal (hasta 25)</strong>
+          <p>Creá sucursales con salones, mesas, cajas registradoras, puntos de venta ARCA y horarios diferenciados bajo una misma cuenta corporativa.</p>
+        </div>
+        <div class="exc">
+          <span class="badge">Alto Volumen</span>
+          <strong>300 Mesas y 2.000 Platos en Carta</strong>
+          <p>Multiplicá la capacidad operativa para patios cerveceros, salones grandes y cartas extensas con hasta 100 usuarios de equipo.</p>
+        </div>
+        <div class="exc">
+          <span class="badge">IA a Escala</span>
+          <strong>15.000 Consultas IA Mensuales</strong>
+          <p>10x más capacidad para Mozo IA en mesa, Importador IA de carta y Consultor IA sobre KPIs de ventas en todas tus sucursales.</p>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <h3>Incluye además los 23 módulos operativos de SIBERICA Pro</h3>
+        <p>
+          Carta Digital QR · Mozo IA conversacional en mesa · Importador de Carta por Foto/PDF con IA · Llamar Mozo y Pedir Cuenta QR · App Móvil Mozos · Monitor Cocina/Barra KDS · Checkout QR Mercado Pago dividido · Facturación Electrónica ARCA A/B/C + Notas de Crédito (CbtesAsoc) y Libro IVA ZIP · Stock simple por unidad y Agotado Automático · Combos armables · Tienda Delivery 0% comisión + Cupones · Flash Happy Hour y Reserva 1-Clic por sede · Reservas Online (/reservar), Google Maps Shield, WhatsApp gratis $0 (wa.me) y vidriera opcional ¡Quiero Comer!.
+        </p>
+      </div>
+
+      <h2>Capacidad Enterprise de Alta Escala</h2>
+      <div class="quotas">
+        <div class="q"><strong>25</strong><span>Sucursales</span></div>
+        <div class="q"><strong>300</strong><span>Mesas activas</span></div>
+        <div class="q"><strong>2.000</strong><span>Platos en carta</span></div>
+        <div class="q"><strong>100</strong><span>Usuarios equipo</span></div>
+        <div class="q"><strong>15.000</strong><span>Consultas IA/mes</span></div>
+      </div>
+
+      <footer class="footer-cta">
+        <div>
+          <strong>Coordiná una implementación guiada para tu grupo gastronómico</strong>
+          <span>Ejecutivo de cuenta: <span contenteditable="true">+54 9 11 0000-0000 · ventas@siberica.com.ar</span></span>
+        </div>
+        <div class="footer-url" contenteditable="true">app.siberica.com.ar/saas</div>
+      </footer>
+    </div>
+  </section>
+</body>
+</html>

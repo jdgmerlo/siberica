@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flyer Oficial — SIBERICA Plan Pro (Más Elegido)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: #e2e8f0;
+      color: #061B36;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      max-width: 860px;
+      margin: 0 auto 14px;
+      background: #061B36;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .toolbar button {
+      background: #0066E6;
+      color: #FFFFFF;
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .flyer {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+    }
+    .hero {
+      background: linear-gradient(135deg, #061B36 0%, #0066E6 55%, #061B36 100%);
+      color: #fff;
+      padding: 32px 38px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .tag {
+      display: inline-block;
+      background: #f59e0b;
+      color: #451a03;
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 10px; font-size: 31px; line-height: 1.12; letter-spacing: -0.025em; }
+    .hero p { margin: 0; color: #E0F2FE; font-size: 14.5px; line-height: 1.5; }
+    .price-card {
+      background: rgba(6, 27, 54, 0.65);
+      border: 1.5px solid #16A3F7;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+    .price-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #38BDF8; font-weight: 800; }
+    .price-card .amount { font-size: 35px; font-weight: 900; margin: 5px 0 2px; color: #fff; }
+    .price-card .period { font-size: 12.5px; color: #cbd5e1; }
+    .price-card .annual { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); font-size: 12px; color: #fde68a; font-weight: 700; }
+
+    .body { padding: 26px 38px 32px; }
+    .saving-banner {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #061B36;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 13px;
+      margin-bottom: 22px;
+      font-weight: 600;
+    }
+    h2 { margin: 0 0 12px; font-size: 17.5px; color: #061B36; }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+      margin-bottom: 22px;
+    }
+    .flow-step {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 13px;
+    }
+    .flow-step .n {
+      display: inline-block;
+      background: #0066E6;
+      color: #fff;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .flow-step strong { display: block; font-size: 13.5px; margin-bottom: 4px; }
+    .flow-step p { margin: 0; font-size: 12px; color: #475569; line-height: 1.4; }
+
+    .modules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .mod {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 13px 14px;
+      background: #fff;
+    }
+    .mod h3 { margin: 0 0 7px; font-size: 13.5px; color: #0066E6; }
+    .mod ul { margin: 0; padding-left: 16px; font-size: 12.2px; color: #334155; }
+    .mod li { margin-bottom: 4px; }
+
+    .quotas {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .q {
+      background: #061B36;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .q strong { display: block; font-size: 18px; color: #38BDF8; }
+    .q span { font-size: 11px; color: #cbd5e1; }
+
+    .footer-cta {
+      background: linear-gradient(90deg, #061B36, #0066E6);
+      color: #fff;
+      border-radius: 12px;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .footer-cta strong { font-size: 15.5px; display: block; }
+    .footer-cta span { font-size: 12.5px; color: #E0F2FE; }
+    .footer-url {
+      background: #fff;
+      color: #061B36;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+    [contenteditable="true"] { outline: none; border-bottom: 1px dashed rgba(255,255,255,0.45); }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .flyer { box-shadow: none; border-radius: 0; }
+    }
+    @media (max-width: 720px) {
+      .hero, .flow, .modules, .quotas { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Flyer Comercial Oficial · Plan Pro (hacé clic en el contacto inferior para editar antes de exportar a PDF).</span>
+    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <section class="flyer">
+    <header class="hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><span style="display:inline-flex;width:36px;height:36px;border-radius:9px;background:#fff;padding:3px;overflow:hidden;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></span><span class="tag" style="margin-bottom:0;">Más Elegido · Todo en Uno</span></div>
+        <h1>Control total de tu restaurante: Salón, Cocina, ARCA y Delivery propio</h1>
+        <p>
+          Diseñado para restaurantes, bistrós, pizzerías y cervecerías con mesas y mostrador. Dejá de pagar sistemas separados y comisiones del 30% por pedido.
+        </p>
+      </div>
+      <div class="price-card">
+        <div class="label">SIBERICA Pro</div>
+        <div class="amount">$54.900</div>
+        <div class="period">ARS / mes · 14 días gratis</div>
+        <div class="annual">Anual: $549.000 (2 meses bonificados)</div>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="saving-banner">
+        Ahorro real: Mientras otros sistemas cobran aparte Salón, Facturación ARCA y Tienda Delivery ($70.000 a $135.000/mes), SIBERICA Pro integra los 23 módulos operativos en un solo abono.
+      </div>
+
+      <h2>¿Cómo funciona el circuito completo en tu local?</h2>
+      <div class="flow">
+        <div class="flow-step">
+          <span class="n">PASO 1 · CARTA</span>
+          <strong>Importás tu menú en 30s</strong>
+          <p>Sacás foto o subís un PDF/Excel de tu carta actual y la IA carga platos, precios y alérgenos automáticamente.</p>
+        </div>
+        <div class="flow-step">
+          <span class="n">PASO 2 · SALÓN</span>
+          <strong>Mozo IA + Llamar Mozo + App</strong>
+          <p>El comensal pregunta al Mozo IA, llama al mozo o pide desde el QR. Tu equipo opera desde la App Mozos con PIN antifraude.</p>
+        </div>
+        <div class="flow-step">
+          <span class="n">PASO 3 · COCINA</span>
+          <strong>Monitor KDS &amp; Stock</strong>
+          <p>Cada estación (Cocina / Barra) recibe el ticket con sonido y timer, descuenta stock por unidad e imprime en térmica 58/80mm.</p>
+        </div>
+        <div class="flow-step">
+          <span class="n">PASO 4 · COBRO</span>
+          <strong>QR Mercado Pago + ARCA</strong>
+          <p>El cliente divide y paga la cuenta desde el QR o en caja. Emitís Factura A/B/C con CAE ARCA y sumás reseñas en Google Maps.</p>
+        </div>
+      </div>
+
+      <div class="modules">
+        <div class="mod">
+          <h3>Salón, Mozos y Cocina</h3>
+          <ul>
+            <li>App Móvil de Mozos + Toma manual</li>
+            <li>Monitor Cocina / Barra (KDS) en vivo</li>
+            <li>Llamar Mozo &amp; Pedir Cuenta desde QR</li>
+            <li>Unión y traspaso de mesas</li>
+            <li>PIN rápido antifraude + Impresión ESC/POS</li>
+            <li>Carta en Caché Local sin conexión</li>
+          </ul>
+        </div>
+        <div class="mod">
+          <h3>Caja, ARCA e Inventario</h3>
+          <ul>
+            <li>Apertura, arqueo y cierres X/Z</li>
+            <li>ARCA WSFE A/B/C + Notas de Crédito (CbtesAsoc)</li>
+            <li>Checkout QR Mercado Pago (división)</li>
+            <li>Stock simple por unidad + Agotado en vivo</li>
+            <li>Combos armables, variantes y modificadores</li>
+            <li>KPIs en vivo + Auditoría Antifraude</li>
+          </ul>
+        </div>
+        <div class="mod">
+          <h3>Ventas, IA y Reputación</h3>
+          <ul>
+            <li>Tienda Delivery/Retiro 0% comisión + Cupones</li>
+            <li>Flash Happy Hour Automático + Reserva 1-Clic</li>
+            <li>Mozo IA (+8% ticket) + Importador IA</li>
+            <li>Reservas Online (/reservar) + WhatsApp $0 (wa.me)</li>
+            <li>Escudo Reseñas 1–5★ + Google Maps</li>
+            <li>Vidriera opcional en ¡Quiero Comer!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="quotas">
+        <div class="q"><strong>1</strong><span>Sucursal</span></div>
+        <div class="q"><strong>40</strong><span>Mesas activas</span></div>
+        <div class="q"><strong>200</strong><span>Platos y combos</span></div>
+        <div class="q"><strong>12</strong><span>Usuarios equipo</span></div>
+        <div class="q"><strong>1.500</strong><span>Consultas IA/mes</span></div>
+      </div>
+
+      <footer class="footer-cta">
+        <div>
+          <strong>Activá 14 días gratis y probalo hoy en tu próximo turno</strong>
+          <span>Asesor: <span contenteditable="true">+54 9 11 0000-0000 · ventas@siberica.com.ar</span></span>
+        </div>
+        <div class="footer-url" contenteditable="true">app.siberica.com.ar/saas</div>
+      </footer>
+    </div>
+  </section>
+</body>
+</html>

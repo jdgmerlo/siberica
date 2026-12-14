@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flyer Oficial — SIBERICA Plan Starter</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: #e2e8f0;
+      color: #061B36;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 14px;
+      background: #061B36;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .toolbar button {
+      background: #0066E6;
+      color: #FFFFFF;
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .flyer {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+    }
+    .hero {
+      background: linear-gradient(135deg, #061B36 0%, #0C284D 55%, #0066E6 100%);
+      color: #fff;
+      padding: 34px 38px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .tag {
+      display: inline-block;
+      background: rgba(22, 163, 247, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #38BDF8;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .price-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+    .price-card .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #BAE6FD; font-weight: 700; }
+    .price-card .amount { font-size: 34px; font-weight: 900; margin: 6px 0 2px; color: #fff; }
+    .price-card .period { font-size: 13px; color: #cbd5e1; }
+    .price-card .annual { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); font-size: 12px; color: #38BDF8; font-weight: 700; }
+
+    .body { padding: 30px 38px 34px; }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      color: #061B36;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .step {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #0066E6;
+      color: #fff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .step strong { display: block; font-size: 14.5px; margin-bottom: 5px; }
+    .step p { margin: 0; font-size: 13px; color: #475569; line-height: 1.45; }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .box {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .box.included { border-color: #BAE6FD; background: #F0F7FF; }
+    .box.limits { background: #ffffff; }
+    .box h3 { margin: 0 0 10px; font-size: 15px; color: #0052BD; }
+    .box ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: #334155; }
+    .box li { margin-bottom: 7px; }
+    .limits-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .lim {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .lim strong { display: block; font-size: 18px; color: #061B36; }
+    .lim span { font-size: 12px; color: #64748b; }
+
+    .note-clear {
+      background: #f8fafc;
+      border-left: 4px solid #64748b;
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.8px;
+      color: #475569;
+      margin-bottom: 22px;
+    }
+    .footer-cta {
+      background: #0066E6;
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .footer-cta strong { font-size: 16px; display: block; }
+    .footer-cta span { font-size: 13px; color: #E0F2FE; }
+    .footer-url {
+      background: #fff;
+      color: #061B36;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+    [contenteditable="true"] { outline: none; border-bottom: 1px dashed rgba(255,255,255,0.4); }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .flyer { box-shadow: none; border-radius: 0; }
+    }
+    @media (max-width: 680px) {
+      .hero, .steps, .split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Flyer Comercial Oficial · Plan Starter Free ($0/mes) (hacé clic en el contacto inferior para editar antes de exportar a PDF).</span>
+    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <section class="flyer">
+    <header class="hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="display:inline-flex;width:36px;height:36px;border-radius:9px;background:#fff;padding:3px;overflow:hidden;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></span><span class="tag" style="margin-bottom:0;">SIBERICA · Plan Starter Free</span></div>
+        <h1>Tu Carta Digital QR gratis para siempre + visibilidad en ¡Quiero Comer!</h1>
+        <p>
+          Ideal para cafés, bares chicos, heladerías y emprendimientos que quieren olvidarse de imprimir cartas en papel, recibir pedidos desde el celular y aparecer en el mapa gastronómico local sin pagar abono.
+        </p>
+      </div>
+      <div class="price-card">
+        <div class="label">Abono Mensual</div>
+        <div class="amount">$0</div>
+        <div class="period">ARS / mes · Para siempre</div>
+        <div class="annual">Sin tarjeta · Sin vencimiento</div>
+      </div>
+    </header>
+
+    <div class="body">
+      <h2>¿Cómo funciona en el día a día?</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <strong>Activás gratis e imprimís tus QR</strong>
+          <p>En 3 minutos cargás tus categorías y hasta 15 platos, imprimís los códigos QR de hasta 5 mesas y publicás tu local en ¡Quiero Comer!.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <strong>El cliente escanea y pide</strong>
+          <p>Sin bajar ninguna app: mira fotos, alérgenos, precios actualizados al instante y envía su pedido desde el celular (con pie discreto SIBERICA).</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <strong>Controlás simple y crecés cuando quieras</strong>
+          <p>Ves los pedidos entrantes en tu panel Admin y marcás cobros básicos. Cuando necesites más mesas, Mozo IA o ARCA, pasás a Pro en 1 clic.</p>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="box included">
+          <h3>Qué incluye SIBERICA Starter Free</h3>
+          <ul>
+            <li><strong>Carta Digital QR en Mesa:</strong> menú rápido, responsive y siempre actualizado (con badge discreto <em>Con tecnología SIBERICA</em>).</li>
+            <li><strong>Presencia en ¡Quiero Comer! (/comer):</strong> mostrá tu local abierto y mesas libres en el radar GPS público sin costo.</li>
+            <li><strong>Caché Offline del Menú:</strong> si el cliente pierde señal momentáneamente, la carta sigue visible.</li>
+            <li><strong>Auditoría y Recupero de Clave:</strong> trazabilidad de cambios, reporte de fallos y recuperación autogestionada por correo.</li>
+            <li><strong>Portabilidad sin ataduras:</strong> exportá tu carta completa en formato JSON cuando quieras.</li>
+          </ul>
+        </div>
+
+        <div class="box limits">
+          <h3>Capacidad y Cupos del Plan</h3>
+          <div class="limits-grid">
+            <div class="lim"><strong>1</strong><span>Sucursal incluida</span></div>
+            <div class="lim"><strong>5</strong><span>Mesas QR activas</span></div>
+            <div class="lim"><strong>15</strong><span>Productos en carta</span></div>
+            <div class="lim"><strong>2</strong><span>Usuarios Administradores</span></div>
+          </div>
+          <p style="font-size:12.5px;color:#475569;margin:12px 0 0;">
+            <strong>Módulo IA y Avanzados:</strong> Sin módulo IA (0 consultas/mes). Podés escalar a Plan Pro ($54.900/mes) cuando quieras sin perder tus platos ni QR.
+          </p>
+        </div>
+      </div>
+
+      <div class="note-clear">
+        <strong>Transparencia total:</strong> Starter Free es $0/mes para siempre con cupo inicial. Si necesitás quitar límites o el badge, App de Mozos, Monitor Cocina KDS, Stock con Agotado Automático, Flash Happy Hour Automático, Mozo IA, Facturación ARCA o Delivery propio, elegí <strong>SIBERICA Pro</strong>.
+      </div>
+
+      <footer class="footer-cta">
+        <div>
+          <strong>Activá tu cuenta Starter Free ($0/mes) en 3 minutos</strong>
+          <span>Contacto directo: <span contenteditable="true">+54 9 11 0000-0000 · ventas@siberica.com.ar</span></span>
+        </div>
+        <div class="footer-url" contenteditable="true">app.siberica.com.ar/saas</div>
+      </footer>
+    </div>
+  </section>
+</body>
+</html>
