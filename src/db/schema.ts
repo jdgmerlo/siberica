@@ -180,6 +180,7 @@ export interface PlanFeaturesJson {
   onlineDeliveryStore: boolean;
   automatedMessaging: boolean;
   promotionsAndCoupons: boolean;
+  flashOffers: boolean;
   offlineMenuCache: boolean;
   staffPinAntifraud: boolean;
   combosBuilder: boolean;
@@ -266,6 +267,7 @@ export const DEFAULT_PLAN_FEATURES_JSON: PlanFeaturesJson = {
   onlineDeliveryStore: true,
   automatedMessaging: true,
   promotionsAndCoupons: true,
+  flashOffers: true,
   offlineMenuCache: true,
   staffPinAntifraud: true,
   combosBuilder: true,
@@ -1199,6 +1201,35 @@ export const promotions = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (p) => [index('promotions_tenant_active_idx').on(p.tenantId, p.isActive)],
+);
+
+export const flashOffers = pgTable(
+  'flash_offers',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id')
+      .references(() => tenants.id, { onDelete: 'cascade' })
+      .notNull(),
+    branchId: integer('branch_id').references(() => branches.id, { onDelete: 'cascade' }),
+    productId: integer('product_id').references(() => products.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    discountType: text('discount_type').notNull().default('percent'), // 'percent' | 'fixed_price' | 'two_for_one'
+    discountPercent: integer('discount_percent').notNull().default(20),
+    originalPriceCents: integer('original_price_cents').notNull().default(0),
+    flashPriceCents: integer('flash_price_cents').notNull().default(0),
+    totalUnits: integer('total_units'),
+    claimedUnits: integer('claimed_units').notNull().default(0),
+    channel: text('channel').notNull().default('all'), // 'all' | 'dine_in' | 'delivery'
+    startsAt: timestamp('starts_at').defaultNow().notNull(),
+    endsAt: timestamp('ends_at').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdByEmail: text('created_by_email').notNull().default('system'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (f) => [
+    index('flash_offers_tenant_active_ends_idx').on(f.tenantId, f.isActive, f.endsAt),
+  ],
 );
 
 export const suppliers = pgTable('suppliers', {

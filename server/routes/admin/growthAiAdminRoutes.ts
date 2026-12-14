@@ -1,5 +1,5 @@
 import type express from 'express';
-import type { PromotionType } from '../../../src/types.ts';
+import type { FlashOfferDiscountType, PromotionType } from '../../../src/types.ts';
 import type { AdminRouterDeps } from '../../ports/index.ts';
 
 export function registerGrowthAndAiAdminRoutes(
@@ -118,6 +118,101 @@ export function registerGrowthAndAiAdminRoutes(
       res.json(deleted);
     } catch (err) {
       http.sendRouteError(res, err, 400, 'No se pudo eliminar la promoción.');
+    }
+  });
+
+  // --- FLASH OFFERS (RELÁMPAGO & ANTI-MERMA) ---
+  router.get('/api/admin/flash-offers', async (req, res) => {
+    try {
+      const actor = await http.requireStaffActor(req, ['restaurant_admin']);
+      const data = await deliveryCrm.getAdminFlashOffersWorkspace(actor.tenantId);
+      res.json(data);
+    } catch (err) {
+      http.sendRouteError(res, err, 400, 'Error cargando Ofertas Flash.');
+    }
+  });
+
+  router.post('/api/admin/flash-offers', async (req, res) => {
+    try {
+      const actor = await http.requireStaffActor(req, ['restaurant_admin']);
+      const flashOffer = await deliveryCrm.createFlashOffer(actor, {
+        title: String(req.body?.title || ''),
+        description: typeof req.body?.description === 'string' ? req.body.description : '',
+        branchId:
+          req.body?.branchId !== undefined && req.body?.branchId !== null && req.body?.branchId !== ''
+            ? Number(req.body.branchId)
+            : null,
+        productId:
+          req.body?.productId !== undefined &&
+          req.body?.productId !== null &&
+          req.body?.productId !== ''
+            ? Number(req.body.productId)
+            : null,
+        discountType: (req.body?.discountType || 'percent') as FlashOfferDiscountType,
+        discountPercent:
+          req.body?.discountPercent !== undefined ? Number(req.body.discountPercent) : undefined,
+        flashPricePesos:
+          req.body?.flashPricePesos !== undefined ? Number(req.body.flashPricePesos) : undefined,
+        totalUnits:
+          req.body?.totalUnits !== undefined &&
+          req.body?.totalUnits !== null &&
+          req.body?.totalUnits !== ''
+            ? Number(req.body.totalUnits)
+            : null,
+        durationMinutes:
+          req.body?.durationMinutes !== undefined ? Number(req.body.durationMinutes) : 120,
+        channel:
+          req.body?.channel === 'dine_in' || req.body?.channel === 'delivery'
+            ? req.body.channel
+            : 'all',
+      });
+      realtime.broadcastToRoom(`tenant:${actor.tenantId}`, 'flash_offers:updated', {
+        flashOfferId: flashOffer.id,
+      });
+      realtime.broadcastToRoom(`tenant:${actor.tenantId}`, 'menu:updated', {
+        flashOfferId: flashOffer.id,
+      });
+      res.status(201).json({ flashOffer });
+    } catch (err) {
+      http.sendRouteError(res, err, 400, 'No se pudo lanzar la Oferta Flash.');
+    }
+  });
+
+  router.patch('/api/admin/flash-offers/:offerId/stop', async (req, res) => {
+    try {
+      const actor = await http.requireStaffActor(req, ['restaurant_admin']);
+      const offerId = Number(req.params.offerId);
+      if (!Number.isInteger(offerId) || offerId <= 0) {
+        res.status(400).json({ error: 'ID de Oferta Flash inválido.' });
+        return;
+      }
+      const flashOffer = await deliveryCrm.stopFlashOffer(actor, offerId);
+      realtime.broadcastToRoom(`tenant:${actor.tenantId}`, 'flash_offers:updated', {
+        flashOfferId: flashOffer.id,
+      });
+      realtime.broadcastToRoom(`tenant:${actor.tenantId}`, 'menu:updated', {
+        flashOfferId: flashOffer.id,
+      });
+      res.json({ flashOffer });
+    } catch (err) {
+      http.sendRouteError(res, err, 400, 'No se pudo detener la Oferta Flash.');
+    }
+  });
+
+  router.delete('/api/admin/flash-offers/:offerId', async (req, res) => {
+    try {
+      const actor = await http.requireStaffActor(req, ['restaurant_admin']);
+      const offerId = Number(req.params.offerId);
+      if (!Number.isInteger(offerId) || offerId <= 0) {
+        res.status(400).json({ error: 'ID de Oferta Flash inválido.' });
+        return;
+      }
+      const deleted = await deliveryCrm.deleteFlashOffer(actor, offerId);
+      realtime.broadcastToRoom(`tenant:${actor.tenantId}`, 'flash_offers:updated', { offerId });
+      realtime.broadcastToRoom(`tenant:${actor.tenantId}`, 'menu:updated', { offerId });
+      res.json(deleted);
+    } catch (err) {
+      http.sendRouteError(res, err, 400, 'No se pudo eliminar la Oferta Flash.');
     }
   });
 

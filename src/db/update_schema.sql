@@ -436,4 +436,26 @@ CREATE TABLE IF NOT EXISTS password_reset_codes (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS flash_offers (
+  id SERIAL PRIMARY KEY,
+  tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  branch_id INTEGER REFERENCES branches(id) ON DELETE CASCADE,
+  product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  discount_type TEXT NOT NULL DEFAULT 'percent',
+  discount_percent INTEGER NOT NULL DEFAULT 20,
+  original_price_cents INTEGER NOT NULL DEFAULT 0,
+  flash_price_cents INTEGER NOT NULL DEFAULT 0,
+  total_units INTEGER,
+  claimed_units INTEGER NOT NULL DEFAULT 0,
+  channel TEXT NOT NULL DEFAULT 'all',
+  starts_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  ends_at TIMESTAMP NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by_email TEXT NOT NULL DEFAULT 'system',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS flash_offers_tenant_active_ends_idx ON flash_offers (tenant_id, is_active, ends_at);
+
 COMMIT;

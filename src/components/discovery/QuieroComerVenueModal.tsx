@@ -10,6 +10,7 @@ import {
   Phone,
   Search,
   X,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -19,6 +20,14 @@ import {
 } from '../../hooks/useDiscoveryRadar.ts';
 import type { VenueDetailPayload } from '../../services/discoveryService.ts';
 import { formatARS } from '../../types.ts';
+import {
+  computeClientFlashUnitPricing,
+  formatClientFlashBadge,
+  formatFlashCountdown,
+  getBestProductFlashOffer,
+  getClientRemainingFlashUnits,
+  isClientFlashOfferLive,
+} from '../../utils/flashOffersClient.ts';
 
 interface QuieroComerVenueModalProps {
   isOpen: boolean;
@@ -48,10 +57,34 @@ export function QuieroComerVenueModal({
   onOpenQuickBooking,
 }: QuieroComerVenueModalProps) {
   const [dishQuery, setDishQuery] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     setDishQuery('');
   }, [data?.branch.id, isOpen]);
+
+  const hasFlashCandidates = Boolean(isOpen && (data?.activeFlashOffers?.length ?? 0) > 0);
+  useEffect(() => {
+    if (!hasFlashCandidates) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasFlashCandidates]);
+
+  const liveFlashOffers = useMemo(
+    () =>
+      (data?.activeFlashOffers || []).filter((o) =>
+        isClientFlashOfferLive(o, { branchId: data?.branch.id ?? null, nowMs }),
+      ),
+    [data?.activeFlashOffers, data?.branch.id, nowMs],
+  );
+
+  const regularOffers = useMemo(
+    () => (data?.activeOffers || []).filter((o) => !o.isFlashOffer),
+    [data?.activeOffers],
+  );
 
   const filteredProducts = useMemo(() => {
     if (!data) return [];
@@ -220,13 +253,72 @@ export function QuieroComerVenueModal({
                 </div>
               )}
 
-              {data.activeOffers.length > 0 && (
+              {liveFlashOffers.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-[#061B36]">
+                      <Zap className="h-4 w-4 text-orange-600" />
+                      Ofertas Flash en Vivo
+                    </h4>
+                    <span className="text-[11px] font-bold text-orange-700">
+                      Stock y tiempo limitado
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {liveFlashOffers.map((offer) => {
+                      const remaining = getClientRemainingFlashUnits(offer);
+                      const flashPricing =
+                        offer.productId && offer.originalPriceCents > 0
+                          ? computeClientFlashUnitPricing(offer, offer.originalPriceCents)
+                          : null;
+                      return (
+                        <div
+                          key={offer.id}
+                          className="rounded-xl border border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 px-3.5 py-3 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded bg-[#061B36] px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+                              {formatClientFlashBadge(offer)}
+                            </span>
+                            <span className="font-mono text-xs font-extrabold text-orange-800 tabular-nums">
+                              {formatFlashCountdown(offer.endsAt, nowMs)}
+                            </span>
+                          </div>
+                          <p className="text-xs font-extrabold text-[#061B36]">{offer.title}</p>
+                          {offer.description && (
+                            <p className="text-[11px] text-slate-600">{offer.description}</p>
+                          )}
+                          <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] tabular-nums">
+                            {remaining !== null ? (
+                              <span className="font-bold text-amber-900">
+                                Quedan {remaining} u.
+                              </span>
+                            ) : (
+                              <span className="font-semibold text-amber-900">Cupo libre</span>
+                            )}
+                            {flashPricing && (
+                              <span className="font-mono font-extrabold text-orange-700">
+                                <span className="mr-1.5 font-normal text-slate-400 line-through">
+                                  {formatARS(offer.originalPriceCents)}
+                                </span>
+                                {formatARS(flashPricing.flashUnitPriceCents)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {regularOffers.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="font-display text-sm font-extrabold text-[#061B36]">
                     Ofertas &amp; Happy Hours Vigentes
                   </h4>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {data.activeOffers.map((offer) => (
+                    {regularOffers.map((offer) => (
                       <div
                         key={offer.id}
                         className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5"
@@ -276,28 +368,63 @@ export function QuieroComerVenueModal({
                         <div className="divide-y divide-slate-100">
                           {catProducts.map((prod) => {
                             const isDishSaved = savedDishIds.includes(prod.id);
+                            const matchedFlash = getBestProductFlashOffer(
+                              liveFlashOffers,
+                              prod.id,
+                              prod.priceCents,
+                              'all',
+                              data.branch.id,
+                              nowMs,
+                            );
+                            const flashUnitPrice = matchedFlash
+                              ? computeClientFlashUnitPricing(matchedFlash, prod.priceCents)
+                                  .flashUnitPriceCents
+                              : null;
+                            const flashRem = matchedFlash
+                              ? getClientRemainingFlashUnits(matchedFlash)
+                              : null;
                             return (
                               <div
                                 key={prod.id}
                                 className="flex items-start justify-between gap-3 py-2.5"
                               >
                                 <div className="min-w-0">
-                                  <p className="text-sm font-bold text-[#061B36]">
-                                    {prod.isCombo && (
-                                      <span className="mr-1.5 font-mono text-xs text-blue-700">
-                                        [COMBO]
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <p className="text-sm font-bold text-[#061B36]">
+                                      {prod.isCombo && (
+                                        <span className="mr-1.5 font-mono text-xs text-blue-700">
+                                          [COMBO]
+                                        </span>
+                                      )}
+                                      {prod.name}
+                                    </p>
+                                    {matchedFlash && (
+                                      <span className="inline-flex items-center gap-1 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-800">
+                                        <Zap className="h-3 w-3" />
+                                        {formatClientFlashBadge(matchedFlash)}
+                                        {flashRem !== null ? ` · ${flashRem} u.` : ''}
                                       </span>
                                     )}
-                                    {prod.name}
-                                  </p>
+                                  </div>
                                   {prod.description && (
                                     <p className="text-xs text-slate-500">{prod.description}</p>
                                   )}
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
-                                  <span className="font-mono text-sm font-extrabold text-[#061B36] tabular-nums">
-                                    {formatARS(prod.priceCents)}
-                                  </span>
+                                  {flashUnitPrice !== null ? (
+                                    <div className="text-right tabular-nums">
+                                      <p className="font-mono text-[11px] text-slate-400 line-through">
+                                        {formatARS(prod.priceCents)}
+                                      </p>
+                                      <p className="font-mono text-sm font-extrabold text-orange-700">
+                                        {formatARS(flashUnitPrice)}
+                                      </p>
+                                    </div>
+                                  ) : (
+                                    <span className="font-mono text-sm font-extrabold text-[#061B36] tabular-nums">
+                                      {formatARS(prod.priceCents)}
+                                    </span>
+                                  )}
                                   {onToggleSaveDish && (
                                     <button
                                       type="button"

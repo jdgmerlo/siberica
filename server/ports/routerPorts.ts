@@ -194,6 +194,11 @@ export interface AdminStockEngineeringPort {
 export interface AdminDeliveryCrmPort {
   updateTenantDeliverySettings: typeof blocks.updateTenantDeliverySettings;
   getCrmAndDeliveryWorkspace: typeof blocks.getCrmAndDeliveryWorkspace;
+  getAdminFlashOffersWorkspace: typeof blocks.getAdminFlashOffersWorkspace;
+  listTenantFlashOffers: typeof blocks.listTenantFlashOffers;
+  createFlashOffer: typeof blocks.createFlashOffer;
+  stopFlashOffer: typeof blocks.stopFlashOffer;
+  deleteFlashOffer: typeof blocks.deleteFlashOffer;
   createPromotion: typeof blocks.createPromotion;
   togglePromotionStatus: typeof blocks.togglePromotionStatus;
   deletePromotion: typeof blocks.deletePromotion;

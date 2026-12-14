@@ -1442,7 +1442,7 @@ export function RestaurantAdminApp({
           cuisineTag: branchCuisineTag.trim(),
           discoveryBio: branchDiscoveryBio.trim(),
           coverImageUrl: branchCoverImageUrl.trim(),
-          ...(features?.promotionsAndCoupons
+          ...(features?.flashOffers || features?.promotionsAndCoupons
             ? {
                 flashHappyHourEnabled: branchFlashEnabled,
                 flashOccupancyThresholdPct: branchFlashThreshold,
@@ -2173,7 +2173,7 @@ export function RestaurantAdminApp({
       items: [
         {
           id: 'delivery_crm',
-          label: 'Delivery, Promos & Emails',
+          label: 'Ofertas Flash, Delivery & Promos',
           icon: Truck,
           locked:
             isBlocked ||
@@ -2181,7 +2181,8 @@ export function RestaurantAdminApp({
               features &&
                 !features.onlineDeliveryStore &&
                 !features.promotionsAndCoupons &&
-                !features.automatedMessaging,
+                !features.automatedMessaging &&
+                !features.flashOffers,
             ),
         },
       ],
@@ -3073,17 +3074,18 @@ export function RestaurantAdminApp({
             />
           ))}
 
-        {/* TAB 3D: DELIVERY PROPIO, PROMOCIONES, HAPPY HOUR & EMAILS */}
+        {/* TAB 3D: OFERTAS FLASH, DELIVERY PROPIO, PROMOCIONES, HAPPY HOUR & EMAILS */}
         {activeTab === 'delivery_crm' &&
           (isBlocked ||
           (features &&
             !features.onlineDeliveryStore &&
             !features.promotionsAndCoupons &&
-            !features.automatedMessaging) ? (
+            !features.automatedMessaging &&
+            !features.flashOffers) ? (
             renderPlanUpgradeCard(
-              'Tienda Delivery Propia, Promociones & Mensajería',
+              'Ofertas Flash, Tienda Online & Promociones',
               'Pro',
-              'Activá tu tienda online sin comisiones (/pedir/tu-local), promociones automáticas, Happy Hour, cupones de descuento y envío de emails transaccionales + WhatsApp Web $0.',
+              'Lanzá Ofertas Flash con cuenta regresiva y cupo límite en SIBERICA Go, activá tu tienda online sin comisiones (/pedir/tu-local), promociones automáticas y mensajería transaccional.',
             )
           ) : tenant && features ? (
             <AdminDeliveryCrmTab
@@ -3091,6 +3093,7 @@ export function RestaurantAdminApp({
               authToken={authToken}
               planFeatures={features}
               onRefreshWorkspace={loadWorkspace}
+              onUpgradeToPro={() => setActiveTab('subscription')}
               onFeedback={(msg) => setFeedbackMsg(msg || null)}
               onError={(msg) => setErrorMsg(msg || null)}
             />

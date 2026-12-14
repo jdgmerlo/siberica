@@ -24,6 +24,10 @@ import { getSaasSettings } from './saasSettings.ts';
 import { assertTenantFeature, getTenantEntitlements } from './plansAndEntitlements.ts';
 import { authorizeSensitiveOperation } from './authAndStaff.ts';
 import {
+  applyAndClaimFlashOffersForOrder,
+  listActivePublicFlashOffersForTenant,
+} from './flashOffers.ts';
+import {
   ALLOWED_ORDER_TRANSITIONS,
   PlanRestrictionError,
   ROLE_ALLOWED_TARGET_STATUS,
@@ -1078,6 +1082,12 @@ export async function openOrResumeQRSession(qrToken: string) {
     ]);
 
     const ent = await assertTenantFeature(tenant.id, 'qrMenu', 'Carta Digital QR');
+    const liveFlashOffers = ent.plan.featuresJson.flashOffers
+      ? await listActivePublicFlashOffersForTenant(tenant.id, {
+          channel: 'dine_in',
+          branchId: branch.id,
+        })
+      : [];
 
     const safeTenant = serializeSafeTenant(tenant);
     const maskedTenant = ent.plan.featuresJson.digitalPayments
@@ -1107,6 +1117,7 @@ export async function openOrResumeQRSession(qrToken: string) {
       promotions: ent.plan.featuresJson.promotionsAndCoupons
         ? tenantPromos.filter((p) => p.channel !== 'delivery')
         : [],
+      flashOffers: liveFlashOffers,
       planMeta: {
         code: ent.plan.code,
         name: ent.plan.name,
@@ -1392,6 +1403,21 @@ export async function createOrderFromQR(
       );
     }
 
+    let flashDiscountCents = 0;
+    let flashLabel = '';
+    if (ent.plan.featuresJson.flashOffers) {
+      const flashRes = await applyAndClaimFlashOffersForOrder({
+        tenantId: session.tenantId,
+        branchId: session.branchId,
+        channel: 'dine_in',
+        items: authoritativeItems,
+      });
+      flashDiscountCents = flashRes.discountCents;
+      flashLabel = flashRes.summaryLabel;
+    }
+
+    const subtotalAfterFlashCents = Math.max(0, orderTotalCents - flashDiscountCents);
+
     let promoResult: ReturnType<typeof resolveBestPromotion> = {
       matchedPromo: null,
       discountCents: 0,
@@ -1407,7 +1433,7 @@ export async function createOrderFromQR(
       promoResult = resolveBestPromotion({
         activePromos,
         targetChannel: 'dine_in',
-        subtotalCents: orderTotalCents,
+        subtotalCents: subtotalAfterFlashCents,
         items: authoritativeItems,
         promoCode: promoCodeInput,
       });
@@ -1420,8 +1446,11 @@ export async function createOrderFromQR(
       }
     }
 
-    const discountCents = promoResult.discountCents;
-    const appliedPromoCode = promoResult.appliedLabel;
+    const discountCents = Math.min(orderTotalCents, flashDiscountCents + promoResult.discountCents);
+    const appliedPromoCode = [flashLabel, promoResult.appliedLabel]
+      .filter(Boolean)
+      .join(' + ')
+      .slice(0, 80);
     const finalTotalCents = Math.max(0, orderTotalCents - discountCents);
 
     const [created] = await db
@@ -1593,6 +1622,21 @@ export async function createManualOrder(
     input.items,
   );
 
+  let flashDiscountCents = 0;
+  let flashLabel = '';
+  if (ent.plan.featuresJson.flashOffers) {
+    const flashRes = await applyAndClaimFlashOffersForOrder({
+      tenantId: actor.tenantId,
+      branchId: targetTable.branchId,
+      channel: 'dine_in',
+      items: authoritativeItems,
+    });
+    flashDiscountCents = flashRes.discountCents;
+    flashLabel = flashRes.summaryLabel;
+  }
+
+  const subtotalAfterFlashCents = Math.max(0, orderTotalCents - flashDiscountCents);
+
   let promoResult: ReturnType<typeof resolveBestPromotion> = {
     matchedPromo: null,
     discountCents: 0,
@@ -1608,7 +1652,7 @@ export async function createManualOrder(
     promoResult = resolveBestPromotion({
       activePromos,
       targetChannel: 'dine_in',
-      subtotalCents: orderTotalCents,
+      subtotalCents: subtotalAfterFlashCents,
       items: authoritativeItems,
       promoCode: input.promoCode,
     });
@@ -1621,7 +1665,12 @@ export async function createManualOrder(
     }
   }
 
-  const finalTotalCents = Math.max(0, orderTotalCents - promoResult.discountCents);
+  const discountCents = Math.min(orderTotalCents, flashDiscountCents + promoResult.discountCents);
+  const appliedPromoCode = [flashLabel, promoResult.appliedLabel]
+    .filter(Boolean)
+    .join(' + ')
+    .slice(0, 80);
+  const finalTotalCents = Math.max(0, orderTotalCents - discountCents);
 
   const now = new Date();
   const existingSessions = await db
@@ -1668,8 +1717,8 @@ export async function createManualOrder(
         qrSessionId: session.id,
         idempotencyKey: cleanIdempotencyKey,
         orderChannel: 'dine_in',
-        discountCents: promoResult.discountCents,
-        promoCode: promoResult.appliedLabel,
+        discountCents,
+        promoCode: appliedPromoCode,
         status: initialStatus,
         paymentStatus: 'unpaid',
         itemsJson: authoritativeItems,

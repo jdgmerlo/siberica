@@ -863,11 +863,18 @@ export async function updateBranch(
         input.flashDurationHours !== undefined));
 
   if (wantsFlashActive) {
-    await assertTenantFeature(
+    const ent = await assertTenantFeature(
       actor.tenantId,
-      'promotionsAndCoupons',
+      'qrMenu',
       'Flash Happy Hour Automático por Baja Ocupación (Pro / Enterprise)',
     );
+    if (!ent.plan.featuresJson.flashOffers && !ent.plan.featuresJson.promotionsAndCoupons) {
+      await assertTenantFeature(
+        actor.tenantId,
+        'flashOffers',
+        'Flash Happy Hour Automático por Baja Ocupación (Pro / Enterprise)',
+      );
+    }
   }
 
   const nextName = input.name !== undefined ? input.name.trim().slice(0, 80) : existing.name;

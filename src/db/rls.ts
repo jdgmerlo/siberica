@@ -65,6 +65,7 @@ export const STRICT_TENANT_RLS_TABLES = [
   'suppliers',
   'purchase_orders',
   'promotions',
+  'flash_offers',
   'guest_profiles',
   'staff_shifts',
   'message_deliveries',

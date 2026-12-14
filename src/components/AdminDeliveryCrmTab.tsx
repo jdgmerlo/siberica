@@ -1,16 +1,20 @@
 import {
   CheckCircle2,
+  Clock,
   Copy,
   ExternalLink,
+  Flame,
   Mail,
   MessageCircle,
   MessageSquare,
   Plus,
   Send,
   ShoppingBag,
+  StopCircle,
   Tag,
   Trash2,
   Truck,
+  Zap,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -18,6 +22,8 @@ import {
   ORDER_CHANNEL_LABELS,
   formatARS,
   type DeliveryZone,
+  type FlashOfferDiscountType,
+  type FlashOfferRecord,
   type MessageDeliveryRecord,
   type Order,
   type PlanFeatures,
@@ -25,6 +31,12 @@ import {
   type PromotionType,
   type Tenant,
 } from '../types.ts';
+import {
+  formatClientFlashBadge,
+  formatFlashCountdown,
+  getClientRemainingFlashUnits,
+  isClientFlashOfferLive,
+} from '../utils/flashOffersClient.ts';
 import {
   getClientArgentinaTimeParts,
   isClientPromotionActiveNow,
@@ -36,8 +48,23 @@ interface AdminDeliveryCrmTabProps {
   authToken: string;
   planFeatures: PlanFeatures;
   onRefreshWorkspace: () => Promise<void>;
+  onUpgradeToPro?: () => void;
   onFeedback: (msg: string) => void;
   onError: (msg: string) => void;
+}
+
+interface FlashBranchOption {
+  id: number;
+  name: string;
+  isOpenNow?: boolean;
+}
+
+interface FlashProductOption {
+  id: number;
+  name: string;
+  priceCents: number;
+  imageUrl?: string;
+  isAvailable: boolean;
 }
 
 const PROMO_TYPE_LABELS: Record<PromotionType, string> = {
@@ -68,16 +95,35 @@ export function AdminDeliveryCrmTab({
   authToken,
   planFeatures,
   onRefreshWorkspace,
+  onUpgradeToPro,
   onFeedback,
   onError,
 }: AdminDeliveryCrmTabProps) {
-  const [subTab, setSubTab] = useState<'delivery' | 'promos' | 'messaging'>('delivery');
+  const [subTab, setSubTab] = useState<'flash' | 'delivery' | 'promos' | 'messaging'>(
+    planFeatures.flashOffers ? 'flash' : 'delivery',
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [promotions, setPromotions] = useState<PromotionRecord[]>([]);
+  const [flashOffers, setFlashOffers] = useState<FlashOfferRecord[]>([]);
+  const [flashBranches, setFlashBranches] = useState<FlashBranchOption[]>([]);
+  const [flashProducts, setFlashProducts] = useState<FlashProductOption[]>([]);
   const [messageLogs, setMessageLogs] = useState<MessageDeliveryRecord[]>([]);
   const [deliveryOrders, setDeliveryOrders] = useState<Order[]>([]);
+
+  // Flash Offer quick-launch form
+  const [flashTitle, setFlashTitle] = useState('');
+  const [flashDescription, setFlashDescription] = useState('');
+  const [flashProductId, setFlashProductId] = useState<string>('');
+  const [flashBranchId, setFlashBranchId] = useState<string>('');
+  const [flashDiscountType, setFlashDiscountType] = useState<FlashOfferDiscountType>('percent');
+  const [flashDiscountPercent, setFlashDiscountPercent] = useState('30');
+  const [flashPricePesos, setFlashPricePesos] = useState('');
+  const [flashDurationMinutes, setFlashDurationMinutes] = useState('120');
+  const [flashTotalUnits, setFlashTotalUnits] = useState('15');
+  const [flashChannel, setFlashChannel] = useState<'all' | 'dine_in' | 'delivery'>('all');
 
   // Delivery store form
   const [deliveryEnabled, setDeliveryEnabled] = useState(Boolean(tenant.deliveryEnabled));
@@ -129,6 +175,9 @@ export function AdminDeliveryCrmTab({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'No se pudo cargar Tienda Online y Promociones.');
       setPromotions(data.promotions || []);
+      setFlashOffers(data.flashOffers || []);
+      setFlashBranches(data.branches || []);
+      setFlashProducts(data.products || []);
       setMessageLogs(data.messageDeliveries || []);
       setDeliveryOrders(data.deliveryOrders || []);
     } catch (err) {
@@ -141,6 +190,11 @@ export function AdminDeliveryCrmTab({
   useEffect(() => {
     void loadWorkspace();
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const storePublicUrl = `${window.location.origin}/pedir/${encodeURIComponent(tenant.slug)}`;
 
@@ -233,10 +287,101 @@ export function AdminDeliveryCrmTab({
     }
   };
 
+  const handleCreateFlashOffer = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/flash-offers', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          tenantId: tenant.id,
+          title: flashTitle,
+          description: flashDescription,
+          branchId: flashBranchId ? Number(flashBranchId) : null,
+          productId: flashProductId ? Number(flashProductId) : null,
+          discountType: flashDiscountType,
+          discountPercent:
+            flashDiscountType === 'percent' ? Number(flashDiscountPercent) || 25 : undefined,
+          flashPricePesos:
+            flashDiscountType === 'fixed_price' ? Number(flashPricePesos) || 0 : undefined,
+          durationMinutes: Number(flashDurationMinutes) || 120,
+          totalUnits: flashTotalUnits.trim() !== '' ? Number(flashTotalUnits) : null,
+          channel: flashChannel,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo lanzar la Oferta Flash.');
+      setFlashTitle('');
+      setFlashDescription('');
+      setFlashPricePesos('');
+      await loadWorkspace();
+      onFeedback('Oferta Flash lanzada en vivo en SIBERICA Go, Carta QR y Tienda Online.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Error lanzando Oferta Flash.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleStopFlashOffer = async (offerId: number) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/flash-offers/${offerId}/stop`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ tenantId: tenant.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo detener la Oferta Flash.');
+      await loadWorkspace();
+      onFeedback('Oferta Flash detenida.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Error deteniendo Oferta Flash.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteFlashOffer = async (offerId: number) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/flash-offers/${offerId}?tenantId=${tenant.id}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo eliminar la Oferta Flash.');
+      await loadWorkspace();
+      onFeedback('Oferta Flash eliminada.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Error eliminando Oferta Flash.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const liveFlashCount = flashOffers.filter((fo) =>
+    isClientFlashOfferLive(fo, { channel: 'all', nowMs }),
+  ).length;
+  const selectedFlashProduct = flashProducts.find((p) => String(p.id) === flashProductId);
+
   return (
     <div className="space-y-6">
       {/* SUB-TABS */}
       <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <button
+          type="button"
+          onClick={() => setSubTab('flash')}
+          className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-colors ${
+            subTab === 'flash'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Zap className="h-3.5 w-3.5 text-amber-500" />
+          Ofertas Flash en Vivo ({liveFlashCount})
+        </button>
         <button
           type="button"
           onClick={() => setSubTab('delivery')}
@@ -259,7 +404,7 @@ export function AdminDeliveryCrmTab({
           }`}
         >
           <Tag className="h-3.5 w-3.5" />
-          Promociones, Happy Hour &amp; Cupones ({promotions.length})
+          Promociones &amp; Cupones ({promotions.length})
         </button>
         <button
           type="button"
@@ -274,6 +419,437 @@ export function AdminDeliveryCrmTab({
           Emails Automáticos &amp; WhatsApp Web ($0)
         </button>
       </div>
+
+      {subTab === 'flash' && (
+        <div className="space-y-6">
+          {!planFeatures.flashOffers ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-6 space-y-3">
+              <div className="flex items-center gap-2 text-amber-950">
+                <Zap className="h-5 w-5 text-amber-600" />
+                <h2 className="font-display text-base font-extrabold tracking-tight">
+                  Ofertas Flash en Vivo (Planes Pro &amp; Enterprise)
+                </h2>
+              </div>
+              <p className="text-xs leading-relaxed text-amber-900 max-w-2xl">
+                Lanzá promociones relámpago con cuenta regresiva y cupo máximo de unidades para
+                liquidar excedentes antes del cierre o llenar mesas en horarios flojos. Se publican
+                al instante en SIBERICA Go, Carta QR y Tienda Online.
+              </p>
+              {onUpgradeToPro && (
+                <button
+                  type="button"
+                  onClick={onUpgradeToPro}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800"
+                >
+                  Actualizar a Plan Pro o Enterprise
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <form
+                onSubmit={(e) => void handleCreateFlashOffer(e)}
+                className="lg:col-span-5 space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-base font-extrabold tracking-tight text-slate-900 flex items-center gap-1.5">
+                      <Flame className="h-4 w-4 text-amber-600" />
+                      Lanzar Oferta Flash en 10 seg
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Ideal para anti-merma del día o llenar mesas libres hoy.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlashTitle('Cierre Anti-Merma 35% OFF');
+                      setFlashDescription('Últimas porciones frescas del día hasta agotar cupo.');
+                      setFlashDiscountType('percent');
+                      setFlashDiscountPercent('35');
+                      setFlashDurationMinutes('90');
+                      setFlashTotalUnits('12');
+                      setFlashChannel('all');
+                    }}
+                    className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    + Anti-Merma 35% (90m)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlashTitle('2x1 Relámpago por 2 horas');
+                      setFlashDescription('Válido en salón y pedidos online hasta agotar stock.');
+                      setFlashDiscountType('two_for_one');
+                      setFlashDurationMinutes('120');
+                      setFlashTotalUnits('20');
+                      setFlashChannel('all');
+                    }}
+                    className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-900 hover:bg-blue-100"
+                  >
+                    + 2x1 Flash (2h)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlashTitle('Mesa Libre Ahora 25% OFF');
+                      setFlashDescription('Solo mesas en salón durante la próxima hora.');
+                      setFlashDiscountType('percent');
+                      setFlashDiscountPercent('25');
+                      setFlashDurationMinutes('60');
+                      setFlashTotalUnits('10');
+                      setFlashChannel('dine_in');
+                    }}
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                  >
+                    + Salón Ya 25% (1h)
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Título visible para clientes
+                    <input
+                      type="text"
+                      required
+                      maxLength={90}
+                      value={flashTitle}
+                      onChange={(e) => setFlashTitle(e.target.value)}
+                      placeholder="Ej: Últimas 10 Empanadas al 35% OFF"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Plato específico (opcional · deja vacío para toda la carta)
+                    <select
+                      value={flashProductId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFlashProductId(val);
+                        const prod = flashProducts.find((p) => String(p.id) === val);
+                        if (prod && !flashTitle.trim()) {
+                          setFlashTitle(`Flash en ${prod.name}`);
+                        }
+                      }}
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    >
+                      <option value="">Toda la carta (descuento al total)</option>
+                      {flashProducts
+                        .filter((p) => p.isAvailable)
+                        .map((p) => (
+                          <option key={p.id} value={String(p.id)}>
+                            {p.name} ({formatARS(p.priceCents)})
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Tipo de beneficio
+                      <select
+                        value={flashDiscountType}
+                        onChange={(e) =>
+                          setFlashDiscountType(e.target.value as FlashOfferDiscountType)
+                        }
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+                      >
+                        <option value="percent">% Descuento</option>
+                        <option value="fixed_price">
+                          {flashProductId ? 'Precio Flash ($)' : 'Monto fijo ($)'}
+                        </option>
+                        <option value="two_for_one">2x1 Relámpago</option>
+                      </select>
+                    </label>
+
+                    {flashDiscountType === 'percent' && (
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Descuento (%)
+                        <input
+                          type="number"
+                          min={5}
+                          max={90}
+                          value={flashDiscountPercent}
+                          onChange={(e) => setFlashDiscountPercent(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs tabular-nums"
+                        />
+                      </label>
+                    )}
+
+                    {flashDiscountType === 'fixed_price' && (
+                      <label className="block text-xs font-semibold text-slate-700">
+                        {flashProductId ? 'Precio Flash ($)' : 'Descuento ($)'}
+                        <input
+                          type="number"
+                          min={1}
+                          required
+                          value={flashPricePesos}
+                          onChange={(e) => setFlashPricePesos(e.target.value)}
+                          placeholder={
+                            selectedFlashProduct
+                              ? `Menor a $${Math.round(selectedFlashProduct.priceCents / 100)}`
+                              : 'Ej: 4500'
+                          }
+                          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs tabular-nums"
+                        />
+                      </label>
+                    )}
+
+                    {flashDiscountType === 'two_for_one' && (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 flex items-center">
+                        Aplica 2x1 automático por par pedido.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Duración
+                      <select
+                        value={flashDurationMinutes}
+                        onChange={(e) => setFlashDurationMinutes(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+                      >
+                        <option value="30">30 minutos</option>
+                        <option value="60">1 hora</option>
+                        <option value="90">1 h 30 min</option>
+                        <option value="120">2 horas</option>
+                        <option value="180">3 horas</option>
+                        <option value="240">4 horas</option>
+                        <option value="360">6 horas</option>
+                      </select>
+                    </label>
+
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Cupo máx. unidades
+                      <input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        value={flashTotalUnits}
+                        onChange={(e) => setFlashTotalUnits(e.target.value)}
+                        placeholder="Vacío = ilimitado"
+                        className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs tabular-nums"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Canal
+                      <select
+                        value={flashChannel}
+                        onChange={(e) =>
+                          setFlashChannel(e.target.value as 'all' | 'dine_in' | 'delivery')
+                        }
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+                      >
+                        <option value="all">Salón + Online + Go</option>
+                        <option value="dine_in">Solo Salón / Carta QR</option>
+                        <option value="delivery">Solo Tienda Online</option>
+                      </select>
+                    </label>
+
+                    {flashBranches.length > 1 && (
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Sucursal
+                        <select
+                          value={flashBranchId}
+                          onChange={(e) => setFlashBranchId(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+                        >
+                          <option value="">Todas las sucursales</option>
+                          {flashBranches.map((br) => (
+                            <option key={br.id} value={String(br.id)}>
+                              {br.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Detalle corto (opcional)
+                    <input
+                      type="text"
+                      maxLength={220}
+                      value={flashDescription}
+                      onChange={(e) => setFlashDescription(e.target.value)}
+                      placeholder="Ej: Retiro inmediato o consumo en mesa"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <Zap className="h-4 w-4 text-amber-400" />
+                  {saving ? 'Publicando...' : 'Publicar Oferta Flash Ahora'}
+                </button>
+              </form>
+
+              <div className="lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-base font-extrabold tracking-tight text-slate-900">
+                      Campañas Flash Activas e Historial ({flashOffers.length})
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Los cupos se descuentan automáticamente en tiempo real al confirmar pedidos.
+                    </p>
+                  </div>
+                  <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-900 tabular-nums">
+                    {liveFlashCount} en vivo
+                  </span>
+                </div>
+
+                {loading ? (
+                  <p className="text-xs text-slate-500">Cargando Ofertas Flash...</p>
+                ) : flashOffers.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                    Todavía no lanzaste Ofertas Flash. Usá un preset rápido a la izquierda para
+                    publicar tu primera promo relámpago en SIBERICA Go y en tu carta.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {flashOffers.map((fo) => {
+                      const live = isClientFlashOfferLive(fo, { channel: 'all', nowMs });
+                      const remaining = getClientRemainingFlashUnits(fo);
+                      const isExhausted = remaining !== null && remaining <= 0;
+                      const isExpired = Date.parse(fo.endsAt) <= nowMs;
+                      const countdown = formatFlashCountdown(fo.endsAt, nowMs);
+                      const pctUsed =
+                        fo.totalUnits && fo.totalUnits > 0
+                          ? Math.min(100, Math.round((fo.claimedUnits / fo.totalUnits) * 100))
+                          : 0;
+
+                      return (
+                        <div
+                          key={fo.id}
+                          className={`rounded-xl border p-4 text-xs space-y-2.5 ${
+                            live
+                              ? 'border-amber-300 bg-amber-50/40'
+                              : 'border-slate-200 bg-slate-50/50'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-extrabold text-amber-300">
+                                  {formatClientFlashBadge(fo)}
+                                </span>
+                                <span className="font-bold text-slate-900 text-sm">
+                                  {fo.title}
+                                </span>
+                              </div>
+                              <p className="text-slate-600">
+                                {fo.productName ? (
+                                  <>
+                                    Plato: <strong>{fo.productName}</strong>
+                                    {fo.originalPriceCents > 0 && fo.flashPriceCents > 0 && (
+                                      <span className="ml-1.5 font-mono tabular-nums">
+                                        <span className="line-through text-slate-400">
+                                          {formatARS(fo.originalPriceCents)}
+                                        </span>{' '}
+                                        <strong className="text-emerald-700">
+                                          {formatARS(fo.flashPriceCents)}
+                                        </strong>
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span>Toda la carta</span>
+                                )}
+                                {' · '}
+                                {PROMO_CHANNEL_LABELS[fo.channel] || fo.channel}
+                                {fo.branchName ? ` · ${fo.branchName}` : ''}
+                              </p>
+                              {fo.description && (
+                                <p className="text-[11px] text-slate-500">{fo.description}</p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {live ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-800 tabular-nums">
+                                  <Clock className="h-3.5 w-3.5 text-amber-600" />
+                                  {countdown}
+                                </span>
+                              ) : (
+                                <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                                  {!fo.isActive
+                                    ? 'Detenida'
+                                    : isExhausted
+                                      ? 'Agotada'
+                                      : isExpired
+                                        ? 'Finalizada'
+                                        : 'Inactiva'}
+                                </span>
+                              )}
+
+                              {fo.isActive && !isExpired && !isExhausted && (
+                                <button
+                                  type="button"
+                                  disabled={saving}
+                                  onClick={() => void handleStopFlashOffer(fo.id)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                                >
+                                  <StopCircle className="h-3.5 w-3.5 text-rose-600" />
+                                  Detener
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void handleDeleteFlashOffer(fo.id)}
+                                className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                                title="Eliminar Oferta Flash"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {fo.totalUnits !== null && (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 tabular-nums">
+                                <span>
+                                  Cupo reclamado: {fo.claimedUnits} / {fo.totalUnits} unidades
+                                </span>
+                                <span>
+                                  {remaining === 0 ? 'Sin stock flash' : `Quedan ${remaining} u.`}
+                                </span>
+                              </div>
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div
+                                  className={`h-full transition-all ${
+                                    remaining === 0 ? 'bg-slate-500' : 'bg-amber-500'
+                                  }`}
+                                  style={{ width: `${pctUsed}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {subTab === 'delivery' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

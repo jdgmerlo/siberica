@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { dispatchTransactionalEmail } from '../../../server/messaging.ts';
+import { isFlashOfferCurrentlyLive } from '../../../server/flashOffers.ts';
 import { resolveBestPromotion } from '../../../server/promotions.ts';
 import {
   CACHE_KEYS,
@@ -30,8 +31,12 @@ import {
   tenants,
   type DeliveryZoneJson,
 } from '../schema.ts';
-import type { DeliveryZone, PromotionRecord } from '../../types.ts';
+import type { DeliveryZone, FlashOfferRecord, PromotionRecord } from '../../types.ts';
 import { serializePromotion } from './blocksShared.ts';
+import {
+  applyAndClaimFlashOffersForOrder,
+  listActivePublicFlashOffersForTenant,
+} from './flashOffers.ts';
 
 async function ensureChannelTableAndSession(
   tenantId: number,
@@ -193,9 +198,18 @@ export async function getPublicStorefrontBySlug(slug: string) {
     categories: Array<typeof categories.$inferSelect>;
     products: Array<typeof products.$inferSelect>;
     promotions: PromotionRecord[];
+    flashOffers?: FlashOfferRecord[];
   }>(cacheKey);
   if (cached) {
-    return cached;
+    const now = new Date();
+    return {
+      ...cached,
+      flashOffers: Array.isArray(cached.flashOffers)
+        ? cached.flashOffers.filter((fo) =>
+            isFlashOfferCurrentlyLive(fo, { channel: 'delivery', now }),
+          )
+        : [],
+    };
   }
 
   const [tenant] = await db.select().from(tenants).where(eq(tenants.slug, cleanSlug)).limit(1);
@@ -216,27 +230,31 @@ export async function getPublicStorefrontBySlug(slug: string) {
     throw new Error('La tienda online de este local se encuentra pausada temporalmente.');
   }
 
-  const [tenantBranches, tenantCats, tenantProds, activePromos] = await Promise.all([
-    db
-      .select()
-      .from(branches)
-      .where(and(eq(branches.tenantId, tenant.id), eq(branches.isActive, true))),
-    db
-      .select()
-      .from(categories)
-      .where(eq(categories.tenantId, tenant.id))
-      .orderBy(asc(categories.sortOrder)),
-    db
-      .select()
-      .from(products)
-      .where(and(eq(products.tenantId, tenant.id), eq(products.isAvailable, true)))
-      .orderBy(asc(products.id)),
-    db
-      .select()
-      .from(promotions)
-      .where(and(eq(promotions.tenantId, tenant.id), eq(promotions.isActive, true)))
-      .orderBy(desc(promotions.id)),
-  ]);
+  const [tenantBranches, tenantCats, tenantProds, activePromos, liveFlashOffers] =
+    await Promise.all([
+      db
+        .select()
+        .from(branches)
+        .where(and(eq(branches.tenantId, tenant.id), eq(branches.isActive, true))),
+      db
+        .select()
+        .from(categories)
+        .where(eq(categories.tenantId, tenant.id))
+        .orderBy(asc(categories.sortOrder)),
+      db
+        .select()
+        .from(products)
+        .where(and(eq(products.tenantId, tenant.id), eq(products.isAvailable, true)))
+        .orderBy(asc(products.id)),
+      db
+        .select()
+        .from(promotions)
+        .where(and(eq(promotions.tenantId, tenant.id), eq(promotions.isActive, true)))
+        .orderBy(desc(promotions.id)),
+      ent.plan.featuresJson.flashOffers
+        ? listActivePublicFlashOffersForTenant(tenant.id, { channel: 'delivery' })
+        : Promise.resolve([]),
+    ]);
 
   const payload = {
     tenant: serializeSafeTenant(tenant),
@@ -244,6 +262,7 @@ export async function getPublicStorefrontBySlug(slug: string) {
     categories: tenantCats,
     products: tenantProds,
     promotions: activePromos.filter((p) => p.channel !== 'dine_in').map(serializePromotion),
+    flashOffers: liveFlashOffers,
   };
   await cacheSetJson(cacheKey, payload, 30);
   return payload;
@@ -340,6 +359,7 @@ export async function createPublicDeliveryOrder(
 
   const ent = await getTenantEntitlements(tenant.id);
   const allowPromos = Boolean(ent.plan.featuresJson.promotionsAndCoupons);
+  const allowFlashOffers = Boolean(ent.plan.featuresJson.flashOffers);
 
   if (!allowPromos && input.promoCode && input.promoCode.trim()) {
     throw new PlanRestrictionError(
@@ -348,6 +368,21 @@ export async function createPublicDeliveryOrder(
       403,
     );
   }
+
+  let flashDiscountCents = 0;
+  let flashLabel = '';
+  if (allowFlashOffers) {
+    const flashResult = await applyAndClaimFlashOffersForOrder({
+      tenantId: tenant.id,
+      branchId,
+      channel: 'delivery',
+      items: authoritativeItems,
+    });
+    flashDiscountCents = flashResult.discountCents;
+    flashLabel = flashResult.summaryLabel;
+  }
+
+  const subtotalAfterFlashCents = Math.max(0, subtotalCents - flashDiscountCents);
 
   let promoResult: ReturnType<typeof resolveBestPromotion> = {
     matchedPromo: null,
@@ -365,7 +400,7 @@ export async function createPublicDeliveryOrder(
     promoResult = resolveBestPromotion({
       activePromos,
       targetChannel: 'delivery',
-      subtotalCents,
+      subtotalCents: subtotalAfterFlashCents,
       deliveryFeeCents,
       items: authoritativeItems,
       promoCode: input.promoCode,
@@ -379,8 +414,11 @@ export async function createPublicDeliveryOrder(
     }
   }
 
-  const discountCents = promoResult.discountCents;
-  const appliedPromoCode = promoResult.appliedLabel;
+  const discountCents = Math.min(subtotalCents, flashDiscountCents + promoResult.discountCents);
+  const appliedPromoCode = [flashLabel, promoResult.appliedLabel]
+    .filter(Boolean)
+    .join(' + ')
+    .slice(0, 80);
   if (promoResult.freeDelivery) {
     deliveryFeeCents = 0;
   }

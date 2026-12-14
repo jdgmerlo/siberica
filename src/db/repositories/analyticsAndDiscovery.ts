@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, or } from 'drizzle-orm';
+import { formatFlashOfferBadgeLabel } from '../../../server/flashOffers.ts';
 import { isPromotionActiveAtTime } from '../../../server/promotions.ts';
 import { createPool, db } from '../index.ts';
 import { runWithGlobalRls } from '../rls.ts';
@@ -26,6 +27,7 @@ import {
   type DishPerformanceStat,
   type ExecutivePulseAlertItem,
   type ExecutivePulseSnapshot,
+  type FlashOfferRecord,
   type OrderStatus,
   type PaymentMethod,
   type PromotionType,
@@ -34,6 +36,10 @@ import {
   type PublicDiscoveryVenue,
   type SaasPlanRecord,
 } from '../../types.ts';
+import {
+  listActivePublicFlashOffersByTenantIds,
+  listActivePublicFlashOffersForTenant,
+} from './flashOffers.ts';
 import { assertTenantFeature, listSaasPlans } from './plansAndEntitlements.ts';
 
 export async function getAdminAnalyticsSnapshot(
@@ -320,34 +326,37 @@ export async function listPublicDiscoveryVenues(params?: {
     const tenantIds = eligibleTenants.map((t) => t.id);
     const tenantById = new Map(eligibleTenants.map((t) => [t.id, t]));
 
-    const [openBranches, allTables, allPromotions, allProducts, allFeedbacks] = await Promise.all([
-      db
-        .select()
-        .from(branches)
-        .where(
-          and(
-            inArray(branches.tenantId, tenantIds),
-            eq(branches.isActive, true),
-            eq(branches.isOpenNow, true),
-          ),
-        )
-        .orderBy(asc(branches.id)),
-      db.select().from(tables).where(inArray(tables.tenantId, tenantIds)),
-      db
-        .select()
-        .from(promotions)
-        .where(and(inArray(promotions.tenantId, tenantIds), eq(promotions.isActive, true)))
-        .orderBy(desc(promotions.id)),
-      db
-        .select()
-        .from(products)
-        .where(and(inArray(products.tenantId, tenantIds), eq(products.isAvailable, true)))
-        .orderBy(desc(products.isCombo), desc(products.isAiPromoted), asc(products.id)),
-      db
-        .select({ tenantId: guestFeedbacks.tenantId, rating: guestFeedbacks.rating })
-        .from(guestFeedbacks)
-        .where(inArray(guestFeedbacks.tenantId, tenantIds)),
-    ]);
+    const now = new Date();
+    const [openBranches, allTables, allPromotions, allProducts, allFeedbacks, flashOffersByTenant] =
+      await Promise.all([
+        db
+          .select()
+          .from(branches)
+          .where(
+            and(
+              inArray(branches.tenantId, tenantIds),
+              eq(branches.isActive, true),
+              eq(branches.isOpenNow, true),
+            ),
+          )
+          .orderBy(asc(branches.id)),
+        db.select().from(tables).where(inArray(tables.tenantId, tenantIds)),
+        db
+          .select()
+          .from(promotions)
+          .where(and(inArray(promotions.tenantId, tenantIds), eq(promotions.isActive, true)))
+          .orderBy(desc(promotions.id)),
+        db
+          .select()
+          .from(products)
+          .where(and(inArray(products.tenantId, tenantIds), eq(products.isAvailable, true)))
+          .orderBy(desc(products.isCombo), desc(products.isAiPromoted), asc(products.id)),
+        db
+          .select({ tenantId: guestFeedbacks.tenantId, rating: guestFeedbacks.rating })
+          .from(guestFeedbacks)
+          .where(inArray(guestFeedbacks.tenantId, tenantIds)),
+        listActivePublicFlashOffersByTenantIds(tenantIds, now),
+      ]);
 
     if (openBranches.length === 0) return [];
 
@@ -358,8 +367,6 @@ export async function listPublicDiscoveryVenues(params?: {
       list.push(tbl);
       tablesByBranch.set(tbl.branchId, list);
     }
-
-    const now = new Date();
     const offersByTenant = new Map<number, PublicDiscoveryOffer[]>();
     for (const promo of allPromotions) {
       const activeDineIn = isPromotionActiveAtTime(promo, 'dine_in', now);
@@ -421,7 +428,10 @@ export async function listPublicDiscoveryVenues(params?: {
 
       const planRecord = planByCode.get(String(tenant.plan || '').toLowerCase());
       const isFreeTier = (planRecord?.monthlyPriceCents ?? 1) === 0;
-      const canFlash = Boolean(planRecord?.featuresJson.promotionsAndCoupons);
+      const canFlashOffers = Boolean(planRecord?.featuresJson.flashOffers);
+      const canFlash = Boolean(
+        planRecord?.featuresJson.flashOffers || planRecord?.featuresJson.promotionsAndCoupons,
+      );
 
       const branchTables = tablesByBranch.get(br.id) || [];
       const totalTablesCount = branchTables.length;
@@ -453,6 +463,12 @@ export async function listPublicDiscoveryVenues(params?: {
           }
         : null;
 
+      const branchFlashOffers: FlashOfferRecord[] = canFlashOffers
+        ? (flashOffersByTenant.get(tenant.id) || []).filter(
+            (fo) => fo.branchId === null || fo.branchId === br.id,
+          )
+        : [];
+
       const activeOffers: PublicDiscoveryOffer[] = [...(offersByTenant.get(tenant.id) || [])];
       if (isFlashActive) {
         activeOffers.unshift({
@@ -466,6 +482,30 @@ export async function listPublicDiscoveryVenues(params?: {
           label: flashOfferLabel,
           isActiveNow: true,
           isFlashAuto: true,
+        });
+      }
+      for (let i = branchFlashOffers.length - 1; i >= 0; i -= 1) {
+        const fo = branchFlashOffers[i];
+        activeOffers.unshift({
+          id: -100000 - fo.id,
+          name: fo.title,
+          code: 'FLASH',
+          type: fo.discountType === 'two_for_one' ? 'happy_hour_2x1' : 'percent_discount',
+          value: fo.discountPercent,
+          startHour: new Date(fo.startsAt).getHours(),
+          endHour: new Date(fo.endsAt).getHours(),
+          label: formatFlashOfferBadgeLabel(fo),
+          isActiveNow: true,
+          isFlashOffer: true,
+          flashOfferId: fo.id,
+          endsAt: fo.endsAt,
+          remainingUnits: fo.remainingUnits,
+          totalUnits: fo.totalUnits,
+          productId: fo.productId,
+          productName: fo.productName,
+          originalPriceCents: fo.originalPriceCents,
+          flashPriceCents: fo.flashPriceCents,
+          channel: fo.channel,
         });
       }
 
@@ -551,6 +591,7 @@ export async function listPublicDiscoveryVenues(params?: {
         totalTablesCount,
         occupancyPct,
         flashHappyHour,
+        activeFlashOffers: branchFlashOffers,
         ratingAvg,
         ratingCount: ratingStats?.count || 0,
         publicBookingEnabled: Boolean(tenant.publicBookingEnabled),
@@ -578,6 +619,9 @@ export async function listPublicDiscoveryVenues(params?: {
       } else if (b.distanceKm !== null) {
         return 1;
       }
+      const flashCountA = a.activeFlashOffers?.length || 0;
+      const flashCountB = b.activeFlashOffers?.length || 0;
+      if (flashCountA !== flashCountB) return flashCountB - flashCountA;
       const offerScoreA = a.activeOffers.length + (a.combosCount > 0 ? 1 : 0);
       const offerScoreB = b.activeOffers.length + (b.combosCount > 0 ? 1 : 0);
       if (offerScoreA !== offerScoreB) return offerScoreB - offerScoreA;
@@ -629,29 +673,34 @@ export async function getPublicDiscoveryVenueDetail(slug: string, branchId?: num
       throw new Error('Este local se encuentra cerrado en este momento.');
     }
 
-    const [tenantCategories, tenantProducts, tenantPromotions, branchTables] = await Promise.all([
-      db
-        .select()
-        .from(categories)
-        .where(eq(categories.tenantId, tenant.id))
-        .orderBy(asc(categories.sortOrder), asc(categories.id)),
-      db
-        .select()
-        .from(products)
-        .where(and(eq(products.tenantId, tenant.id), eq(products.isAvailable, true)))
-        .orderBy(desc(products.isCombo), asc(products.id)),
-      db
-        .select()
-        .from(promotions)
-        .where(and(eq(promotions.tenantId, tenant.id), eq(promotions.isActive, true)))
-        .orderBy(desc(promotions.id)),
-      db
-        .select()
-        .from(tables)
-        .where(and(eq(tables.tenantId, tenant.id), eq(tables.branchId, targetBranch.id))),
-    ]);
-
     const now = new Date();
+    const canFlashOffers = Boolean(planRecord?.featuresJson.flashOffers);
+    const [tenantCategories, tenantProducts, tenantPromotions, branchTables, branchFlashOffers] =
+      await Promise.all([
+        db
+          .select()
+          .from(categories)
+          .where(eq(categories.tenantId, tenant.id))
+          .orderBy(asc(categories.sortOrder), asc(categories.id)),
+        db
+          .select()
+          .from(products)
+          .where(and(eq(products.tenantId, tenant.id), eq(products.isAvailable, true)))
+          .orderBy(desc(products.isCombo), asc(products.id)),
+        db
+          .select()
+          .from(promotions)
+          .where(and(eq(promotions.tenantId, tenant.id), eq(promotions.isActive, true)))
+          .orderBy(desc(promotions.id)),
+        db
+          .select()
+          .from(tables)
+          .where(and(eq(tables.tenantId, tenant.id), eq(tables.branchId, targetBranch.id))),
+        canFlashOffers
+          ? listActivePublicFlashOffersForTenant(tenant.id, { branchId: targetBranch.id, now })
+          : Promise.resolve([]),
+      ]);
+
     const activeOffers: PublicDiscoveryOffer[] = tenantPromotions
       .filter((p) => isPromotionActiveAtTime(p, 'dine_in', now) || isPromotionActiveAtTime(p, 'delivery', now))
       .map((promo) => ({
@@ -674,7 +723,9 @@ export async function getPublicDiscoveryVenueDetail(slug: string, branchId?: num
         ? Math.round(((totalTablesCount - availableTablesCount) / totalTablesCount) * 100)
         : 100;
 
-    const canFlash = Boolean(planRecord?.featuresJson.promotionsAndCoupons);
+    const canFlash = Boolean(
+      planRecord?.featuresJson.flashOffers || planRecord?.featuresJson.promotionsAndCoupons,
+    );
     const flashThreshold = Math.max(10, Math.min(90, targetBranch.flashOccupancyThresholdPct ?? 40));
     const flashDurationHours = Math.max(1, Math.min(8, targetBranch.flashDurationHours ?? 2));
     const flashOfferLabel = (targetBranch.flashOfferLabel || '2x1 en pintas').trim();
@@ -712,6 +763,31 @@ export async function getPublicDiscoveryVenueDetail(slug: string, branchId?: num
       });
     }
 
+    for (let i = branchFlashOffers.length - 1; i >= 0; i -= 1) {
+      const fo = branchFlashOffers[i];
+      activeOffers.unshift({
+        id: -100000 - fo.id,
+        name: fo.title,
+        code: 'FLASH',
+        type: fo.discountType === 'two_for_one' ? 'happy_hour_2x1' : 'percent_discount',
+        value: fo.discountPercent,
+        startHour: new Date(fo.startsAt).getHours(),
+        endHour: new Date(fo.endsAt).getHours(),
+        label: formatFlashOfferBadgeLabel(fo),
+        isActiveNow: true,
+        isFlashOffer: true,
+        flashOfferId: fo.id,
+        endsAt: fo.endsAt,
+        remainingUnits: fo.remainingUnits,
+        totalUnits: fo.totalUnits,
+        productId: fo.productId,
+        productName: fo.productName,
+        originalPriceCents: fo.originalPriceCents,
+        flashPriceCents: fo.flashPriceCents,
+        channel: fo.channel,
+      });
+    }
+
     const isFreeTier = planRecord
       ? planRecord.monthlyPriceCents === 0
       : String(tenant.plan || '').toLowerCase() === 'starter';
@@ -743,6 +819,7 @@ export async function getPublicDiscoveryVenueDetail(slug: string, branchId?: num
         flashHappyHour,
       },
       activeOffers,
+      activeFlashOffers: branchFlashOffers,
       categories: tenantCategories,
       products: tenantProducts,
     };

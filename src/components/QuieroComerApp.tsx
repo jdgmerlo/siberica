@@ -16,6 +16,7 @@ import {
   Trash2,
   Utensils,
   X,
+  Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDinerSession } from '../hooks/useDinerSession.ts';
@@ -27,9 +28,17 @@ import {
 import {
   formatARS,
   type DinerSavedItemRecord,
+  type FlashOfferRecord,
   type PublicDiscoveryVenue,
   type PublicRecommendationPayload,
 } from '../types.ts';
+import {
+  computeClientFlashUnitPricing,
+  formatClientFlashBadge,
+  formatFlashCountdown,
+  getClientRemainingFlashUnits,
+  isClientFlashOfferLive,
+} from '../utils/flashOffersClient.ts';
 import { OsmDiscoveryMap } from './OsmDiscoveryMap.tsx';
 import { SibericaLogo } from './SibericaLogo.tsx';
 import { DinerQrScannerModal } from './diner/DinerQrScannerModal.tsx';
@@ -180,12 +189,46 @@ export function QuieroComerApp() {
     };
   }, [dinerUser, pendingShareCode, fetchRecommendation]);
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const hasActiveFlashCandidates = useMemo(
+    () =>
+      venues.some((v) =>
+        (v.activeFlashOffers || []).some(
+          (o) => o.isActive && Date.parse(o.endsAt) > Date.now(),
+        ),
+      ),
+    [venues],
+  );
+
+  useEffect(() => {
+    if (!hasActiveFlashCandidates) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveFlashCandidates]);
+
   const effectiveDisplayedVenues = useMemo(() => {
     if (feedMode === 'favorites') {
       return venues.filter((v) => savedBranchIds.includes(v.branchId));
     }
     return displayedVenues;
   }, [displayedVenues, savedBranchIds, feedMode, venues]);
+
+  const liveFlashShowcase = useMemo(() => {
+    const entries: Array<{ venue: PublicDiscoveryVenue; offer: FlashOfferRecord }> = [];
+    const source = feedMode === 'favorites' ? effectiveDisplayedVenues : venues;
+    for (const venue of source) {
+      for (const offer of venue.activeFlashOffers || []) {
+        if (isClientFlashOfferLive(offer, { nowMs })) {
+          entries.push({ venue, offer });
+        }
+      }
+    }
+    entries.sort((a, b) => Date.parse(a.offer.endsAt) - Date.parse(b.offer.endsAt));
+    return entries.slice(0, 10);
+  }, [feedMode, effectiveDisplayedVenues, venues, nowMs]);
 
   const effectiveMappedVenues = useMemo(() => {
     if (feedMode === 'favorites') {
@@ -748,6 +791,67 @@ export function QuieroComerApp() {
           </section>
         )}
 
+        {/* LIVE FLASH OFFERS RAIL */}
+        {feedMode !== 'favorites' && liveFlashShowcase.length > 0 && (
+          <section className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-[#061B36]">
+                <Zap className="h-4 w-4 text-orange-600" />
+                Ofertas Flash ahora ({liveFlashShowcase.length})
+              </h2>
+              <span className="text-[11px] font-semibold text-amber-800">
+                Tiempo y cupo limitado
+              </span>
+            </div>
+            <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+              {liveFlashShowcase.map(({ venue, offer }) => {
+                const rem = getClientRemainingFlashUnits(offer);
+                const flashUnitPrice =
+                  offer.productId && offer.originalPriceCents > 0
+                    ? computeClientFlashUnitPricing(offer, offer.originalPriceCents)
+                        .flashUnitPriceCents
+                    : null;
+                return (
+                  <button
+                    key={`${venue.branchId}-${offer.id}`}
+                    type="button"
+                    onClick={() => void handleOpenVenueDetail(venue)}
+                    className="flex min-h-[44px] w-[238px] shrink-0 flex-col justify-between gap-1.5 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-3 text-left transition-colors hover:border-amber-400"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded bg-[#061B36] px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+                        {formatClientFlashBadge(offer)}
+                      </span>
+                      <span className="font-mono text-[11px] font-extrabold text-orange-700 tabular-nums">
+                        {formatFlashCountdown(offer.endsAt, nowMs)}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-extrabold text-[#061B36]">
+                        {offer.title}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-600">
+                        {venue.restaurantName}
+                        {venue.distanceKm !== null ? ` · ${venue.distanceKm.toFixed(1)} km` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                      <span className="font-bold text-amber-900">
+                        {rem !== null ? `Quedan ${rem} u.` : 'Cupo libre'}
+                      </span>
+                      {flashUnitPrice !== null && (
+                        <span className="font-mono font-extrabold text-orange-700">
+                          {formatARS(flashUnitPrice)}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {/* OPENSTREETMAP INTERACTIVE PANEL */}
         {showMap && (
           <section className="rounded-2xl border border-[#DCE5F0] bg-white p-3 sm:p-4 shadow-xs space-y-2.5">
@@ -843,6 +947,7 @@ export function QuieroComerApp() {
                 isFavorite={savedBranchIds.includes(venue.branchId)}
                 isSelected={selectedBranchId === venue.branchId}
                 userCoords={userCoords}
+                nowMs={nowMs}
                 onSelect={setSelectedBranchId}
                 onToggleFavorite={handleToggleBranchFavorite}
                 onOpenDetail={(v) => void handleOpenVenueDetail(v)}

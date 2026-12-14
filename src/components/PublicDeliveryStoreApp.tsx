@@ -14,6 +14,7 @@ import {
   Trash2,
   Truck,
   X,
+  Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { SibericaLogoMark } from './SibericaLogo.tsx';
@@ -21,12 +22,22 @@ import {
   formatARS,
   type Branch,
   type Category,
+  type FlashOfferRecord,
   type Order,
   type Product,
   type PromotionRecord,
   type Tenant,
 } from '../types.ts';
 import { InlineErrorAlert } from './ErrorReporterProvider.tsx';
+import {
+  computeClientFlashUnitPricing,
+  evaluateClientCartFlashOffers,
+  formatClientFlashBadge,
+  formatFlashCountdown,
+  getBestProductFlashOffer,
+  getClientRemainingFlashUnits,
+  isClientFlashOfferLive,
+} from '../utils/flashOffersClient.ts';
 import { getActiveAutoPromotions, previewPromotionDiscount } from '../utils/promotionsClient.ts';
 
 interface StorefrontResponse {
@@ -35,6 +46,7 @@ interface StorefrontResponse {
   categories: Category[];
   products: Product[];
   promotions: PromotionRecord[];
+  flashOffers?: FlashOfferRecord[];
 }
 
 interface CartItem {
@@ -96,6 +108,7 @@ export function PublicDeliveryStoreApp({ slug }: { slug: string }) {
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
   const [trackSearchInput, setTrackSearchInput] = useState('');
   const [copiedTracking, setCopiedTracking] = useState(false);
+  const [flashNowMs, setFlashNowMs] = useState(() => Date.now());
 
   const cleanSlug = slug.trim().toLowerCase();
 
@@ -158,6 +171,33 @@ export function PublicDeliveryStoreApp({ slug }: { slug: string }) {
     }, 10_000);
     return () => clearInterval(timer);
   }, [trackingCode, fetchTrackedOrder]);
+
+  const hasPendingFlashOffers = useMemo(
+    () =>
+      (store?.flashOffers || []).some((o) => o.isActive && Date.parse(o.endsAt) > Date.now()),
+    [store?.flashOffers],
+  );
+
+  useEffect(() => {
+    if (!hasPendingFlashOffers) return;
+    setFlashNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setFlashNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasPendingFlashOffers]);
+
+  const liveFlashOffers = useMemo(
+    () =>
+      (store?.flashOffers || []).filter((o) =>
+        isClientFlashOfferLive(o, {
+          channel: 'delivery',
+          branchId: selectedBranchId || null,
+          nowMs: flashNowMs,
+        }),
+      ),
+    [store?.flashOffers, selectedBranchId, flashNowMs],
+  );
 
   const filteredProducts = useMemo(() => {
     if (!store) return [];
@@ -294,21 +334,38 @@ export function PublicDeliveryStoreApp({ slug }: { slug: string }) {
     return baseFee;
   }, [store, mode, selectedZone, subtotalCents]);
 
+  const flashPreview = useMemo(
+    () =>
+      evaluateClientCartFlashOffers({
+        flashOffers: liveFlashOffers,
+        items: cart.map((c) => ({
+          productId: c.product.id,
+          unitPriceCents: c.unitPriceCents,
+          quantity: c.quantity,
+        })),
+        channel: 'delivery',
+        branchId: selectedBranchId || null,
+        nowMs: flashNowMs,
+      }),
+    [liveFlashOffers, cart, selectedBranchId, flashNowMs],
+  );
+
   const previewDiscountCents = useMemo(() => {
     if (!store || subtotalCents <= 0) return 0;
+    const afterFlash = Math.max(0, subtotalCents - flashPreview.totalFlashDiscountCents);
     return previewPromotionDiscount({
       promotions: store.promotions,
       channel: 'delivery',
-      subtotalCents,
+      subtotalCents: afterFlash,
       deliveryFeeCents: computedDeliveryFeeCents,
       items: cart.map((c) => ({ unitPriceCents: c.unitPriceCents, quantity: c.quantity })),
       promoCode,
     }).discountCents;
-  }, [store, subtotalCents, computedDeliveryFeeCents, cart, promoCode]);
+  }, [store, subtotalCents, flashPreview.totalFlashDiscountCents, computedDeliveryFeeCents, cart, promoCode]);
 
   const estimatedTotalCents = Math.max(
     0,
-    subtotalCents - previewDiscountCents + computedDeliveryFeeCents,
+    subtotalCents - flashPreview.totalFlashDiscountCents - previewDiscountCents + computedDeliveryFeeCents,
   );
 
   const handleSubmitOrder = async (e: FormEvent) => {
@@ -586,6 +643,42 @@ export function PublicDeliveryStoreApp({ slug }: { slug: string }) {
           </div>
         </div>
 
+        {liveFlashOffers.length > 0 && (
+          <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-xs text-slate-900 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-orange-800">
+                <Zap className="h-4 w-4 text-orange-600" />
+                Ofertas Flash ahora ({liveFlashOffers.length})
+              </span>
+              <span className="font-semibold text-amber-900">
+                Descuento automático por tiempo limitado
+              </span>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+              {liveFlashOffers.map((fo) => {
+                const rem = getClientRemainingFlashUnits(fo);
+                return (
+                  <div
+                    key={fo.id}
+                    className="shrink-0 rounded-xl border border-amber-200 bg-white px-3 py-2 space-y-0.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[#061B36] px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                        {formatClientFlashBadge(fo)}
+                      </span>
+                      <span className="font-bold text-slate-900">{fo.title}</span>
+                    </div>
+                    <p className="text-[11px] font-semibold text-orange-800 tabular-nums">
+                      Termina en {formatFlashCountdown(fo.endsAt, flashNowMs)}
+                      {rem !== null ? ` · Quedan ${rem} u.` : ''}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {autoPromos.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             <Tag className="h-4 w-4 text-amber-700" />
@@ -642,53 +735,89 @@ export function PublicDeliveryStoreApp({ slug }: { slug: string }) {
 
         {/* PRODUCT GRID */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((p) => (
-            <div
-              key={p.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 transition-all hover:border-blue-700/40 hover:shadow-[0_6px_18px_-6px_rgba(15,23,42,0.08)]"
-            >
-              <div className="flex gap-3">
-                {p.imageUrl && (
-                  <img
-                    src={p.imageUrl}
-                    alt={p.name}
-                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-slate-100"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <h2 className="font-display text-sm font-extrabold text-slate-900">{p.name}</h2>
-                    {p.isCombo && (
-                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
-                        Combo
-                      </span>
-                    )}
-                  </div>
-                  {p.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-600">{p.description}</p>
+          {filteredProducts.map((p) => {
+            const matchedFlash = getBestProductFlashOffer(
+              liveFlashOffers,
+              p.id,
+              p.priceCents,
+              'delivery',
+              selectedBranchId || null,
+              flashNowMs,
+            );
+            const flashUnitCents = matchedFlash
+              ? computeClientFlashUnitPricing(matchedFlash, p.priceCents).flashUnitPriceCents
+              : null;
+            const flashRem = matchedFlash ? getClientRemainingFlashUnits(matchedFlash) : null;
+            return (
+              <div
+                key={p.id}
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-4 transition-all hover:shadow-[0_6px_18px_-6px_rgba(15,23,42,0.08)] ${
+                  matchedFlash
+                    ? 'border-amber-300 hover:border-amber-400'
+                    : 'border-slate-200/90 hover:border-blue-700/40'
+                }`}
+              >
+                <div className="flex gap-3">
+                  {p.imageUrl && (
+                    <img
+                      src={p.imageUrl}
+                      alt={p.name}
+                      className="h-20 w-20 shrink-0 rounded-xl object-cover border border-slate-100"
+                    />
                   )}
-                  <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <Clock className="h-3 w-3" />
-                    {p.prepMinutes} min
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h2 className="font-display text-sm font-extrabold text-slate-900">{p.name}</h2>
+                      {p.isCombo && (
+                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
+                          Combo
+                        </span>
+                      )}
+                      {matchedFlash && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-800 tabular-nums">
+                          <Zap className="h-3 w-3" />
+                          {formatClientFlashBadge(matchedFlash)}
+                          {flashRem !== null ? ` · ${flashRem} u.` : ''}
+                        </span>
+                      )}
+                    </div>
+                    {p.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-600">{p.description}</p>
+                    )}
+                    <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
+                      <Clock className="h-3 w-3" />
+                      {p.prepMinutes} min
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  {flashUnitCents !== null ? (
+                    <div className="tabular-nums">
+                      <p className="font-mono text-[11px] text-slate-400 line-through">
+                        {formatARS(p.priceCents)}
+                      </p>
+                      <p className="font-mono text-base font-extrabold text-orange-700">
+                        {formatARS(flashUnitCents)}
+                      </p>
+                    </div>
+                  ) : (
+                    <span className="font-mono text-base font-extrabold text-slate-900 tabular-nums">
+                      {formatARS(p.priceCents)}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openCustomize(p)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Agregar
+                  </button>
                 </div>
               </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                <span className="font-mono text-base font-extrabold text-slate-900 tabular-nums">
-                  {formatARS(p.priceCents)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openCustomize(p)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Agregar
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </main>
 
@@ -1070,6 +1199,19 @@ export function PublicDeliveryStoreApp({ slug }: { slug: string }) {
                       <span>Subtotal platos</span>
                       <span className="font-mono tabular-nums">{formatARS(subtotalCents)}</span>
                     </div>
+                    {flashPreview.totalFlashDiscountCents > 0 && (
+                      <div className="flex justify-between font-semibold text-orange-700">
+                        <span className="inline-flex items-center gap-1 truncate pr-2">
+                          <Zap className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">
+                            Flash ({flashPreview.appliedTitles.join(' + ')})
+                          </span>
+                        </span>
+                        <span className="font-mono tabular-nums shrink-0">
+                          -{formatARS(flashPreview.totalFlashDiscountCents)}
+                        </span>
+                      </div>
+                    )}
                     {previewDiscountCents > 0 && (
                       <div className="flex justify-between font-semibold text-emerald-700">
                         <span>Descuento promo</span>

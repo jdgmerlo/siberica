@@ -24,6 +24,7 @@ import {
   User,
   UtensilsCrossed,
   X,
+  Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useDinerSession } from '../hooks/useDinerSession.ts';
@@ -42,6 +43,7 @@ import {
   type Category,
   type ChatMessageRecord,
   type DiningRoom,
+  type FlashOfferRecord,
   type GuestFeedbackRecord,
   type Order,
   type PlanFeatures,
@@ -56,6 +58,15 @@ import {
   type TableRequestType,
   type Tenant,
 } from '../types.ts';
+import {
+  computeClientFlashUnitPricing,
+  evaluateClientCartFlashOffers,
+  formatClientFlashBadge,
+  formatFlashCountdown,
+  getBestProductFlashOffer,
+  getClientRemainingFlashUnits,
+  isClientFlashOfferLive,
+} from '../utils/flashOffersClient.ts';
 import {
   getActiveAutoPromotions,
   getClientArgentinaTimeParts,
@@ -130,6 +141,8 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [promotions, setPromotions] = useState<PromotionRecord[]>([]);
+  const [flashOffers, setFlashOffers] = useState<FlashOfferRecord[]>([]);
+  const [flashNowMs, setFlashNowMs] = useState(() => Date.now());
   const [tableRequests, setTableRequests] = useState<TableRequestRecord[]>([]);
   const [loading, setLoading] = useState(Boolean(initialQrToken));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -306,6 +319,7 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
       setProducts(data.products || []);
       setOrders(data.orders || []);
       setPromotions(data.promotions || []);
+      setFlashOffers(data.flashOffers || []);
       setTableRequests(data.tableRequests || []);
       setQrPayments(data.qrPayments || []);
       setGuestFeedback(data.guestFeedback || null);
@@ -338,6 +352,7 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
           categories: data.categories || [],
           products: data.products || [],
           orders: data.orders || [],
+          flashOffers: data.flashOffers || [],
           tableRequests: data.tableRequests || [],
           qrPayments: data.qrPayments || [],
         });
@@ -367,6 +382,7 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
           categories: Category[];
           products: Product[];
           orders: Order[];
+          flashOffers?: FlashOfferRecord[];
           tableRequests: TableRequestRecord[];
           qrPayments: QrPaymentIntentRecord[];
         }>(qrSessionCacheKey(clean));
@@ -380,6 +396,7 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
           setCategories(cached.data.categories || []);
           setProducts(cached.data.products || []);
           setOrders(cached.data.orders || []);
+          setFlashOffers(cached.data.flashOffers || []);
           setTableRequests(cached.data.tableRequests || []);
           setQrPayments(cached.data.qrPayments || []);
           setIsOfflineReadOnly(true);
@@ -484,7 +501,10 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
       if (event === 'tenant:payment_updated' && payload) {
         setTenant(payload as Tenant);
       }
-      if ((event === 'menu:updated' || event === 'table:moved') && activeToken) {
+      if (
+        (event === 'menu:updated' || event === 'table:moved' || event === 'flash_offers:updated') &&
+        activeToken
+      ) {
         void loadQRSession(activeToken);
       }
     },
@@ -768,16 +788,71 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
     });
   }, [promotions]);
 
+  const qrFeatures = planMeta?.features || null;
+  const allowAi = qrFeatures ? qrFeatures.aiAssistant : true;
+  const allowTableRequests = qrFeatures ? qrFeatures.tableRequestsQr : true;
+  const allowDigitalPayments = qrFeatures ? qrFeatures.digitalPayments : true;
+  const allowQrSelfCheckout = qrFeatures ? Boolean(qrFeatures.qrSelfCheckout) : false;
+  const allowGuestFeedback = qrFeatures ? Boolean(qrFeatures.guestFeedbackAndMaps) : false;
+  const allowPromotions = qrFeatures ? Boolean(qrFeatures.promotionsAndCoupons) : true;
+  const allowFlashOffers = qrFeatures ? Boolean(qrFeatures.flashOffers) : true;
+  const showSibericaBadge = Boolean(
+    planMeta?.showSibericaBadge || planMeta?.monthlyPriceCents === 0,
+  );
+
+  const hasPendingFlashOffers = useMemo(
+    () =>
+      allowFlashOffers &&
+      (flashOffers || []).some((o) => o.isActive && Date.parse(o.endsAt) > Date.now()),
+    [allowFlashOffers, flashOffers],
+  );
+
+  useEffect(() => {
+    if (!hasPendingFlashOffers) return;
+    setFlashNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setFlashNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasPendingFlashOffers]);
+
+  const liveFlashOffers = useMemo(() => {
+    if (!allowFlashOffers) return [];
+    return (flashOffers || []).filter((o) =>
+      isClientFlashOfferLive(o, {
+        channel: 'dine_in',
+        branchId: branch?.id ?? null,
+        nowMs: flashNowMs,
+      }),
+    );
+  }, [allowFlashOffers, flashOffers, branch?.id, flashNowMs]);
+
+  const flashPreview = useMemo(
+    () =>
+      evaluateClientCartFlashOffers({
+        flashOffers: liveFlashOffers,
+        items: cart.map((c) => ({
+          productId: c.product.id,
+          unitPriceCents: c.unitPriceCents,
+          quantity: c.quantity,
+        })),
+        channel: 'dine_in',
+        branchId: branch?.id ?? null,
+        nowMs: flashNowMs,
+      }),
+    [liveFlashOffers, cart, branch?.id, flashNowMs],
+  );
+
   const promoPreview = useMemo(
     () =>
       previewPromotionDiscount({
         promotions,
         channel: 'dine_in',
-        subtotalCents: cartTotalCents,
+        subtotalCents: Math.max(0, cartTotalCents - flashPreview.totalFlashDiscountCents),
         items: cart.map((c) => ({ unitPriceCents: c.unitPriceCents, quantity: c.quantity })),
         promoCode: promoCodeInput,
       }),
-    [promotions, cartTotalCents, cart, promoCodeInput],
+    [promotions, cartTotalCents, flashPreview.totalFlashDiscountCents, cart, promoCodeInput],
   );
 
   const detailUnitPriceCents = useMemo(() => {
@@ -806,17 +881,6 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
     }
     return Math.max(0, price);
   }, [detailProduct, selectedVariantId, selectedModIds, selectedComboIds]);
-
-  const qrFeatures = planMeta?.features || null;
-  const allowAi = qrFeatures ? qrFeatures.aiAssistant : true;
-  const allowTableRequests = qrFeatures ? qrFeatures.tableRequestsQr : true;
-  const allowDigitalPayments = qrFeatures ? qrFeatures.digitalPayments : true;
-  const allowQrSelfCheckout = qrFeatures ? Boolean(qrFeatures.qrSelfCheckout) : false;
-  const allowGuestFeedback = qrFeatures ? Boolean(qrFeatures.guestFeedbackAndMaps) : false;
-  const allowPromotions = qrFeatures ? Boolean(qrFeatures.promotionsAndCoupons) : true;
-  const showSibericaBadge = Boolean(
-    planMeta?.showSibericaBadge || planMeta?.monthlyPriceCents === 0,
-  );
 
   const hasMercadoPago = Boolean(
     allowDigitalPayments &&
@@ -1487,6 +1551,40 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
           </div>
         )}
 
+        {liveFlashOffers.length > 0 && (
+          <div className="mb-4 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-xs text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-orange-800">
+                <Zap className="h-4 w-4 text-orange-600" />
+                Ofertas Flash en Vivo
+              </span>
+              <span className="font-semibold text-amber-900">Se aplican al instante en tu carrito</span>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+              {liveFlashOffers.map((fo) => {
+                const rem = getClientRemainingFlashUnits(fo);
+                return (
+                  <div
+                    key={fo.id}
+                    className="shrink-0 rounded-xl border border-amber-200 bg-white px-3 py-2 space-y-0.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[#061B36] px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                        {formatClientFlashBadge(fo)}
+                      </span>
+                      <span className="font-bold text-slate-900">{fo.title}</span>
+                    </div>
+                    <p className="text-[11px] font-semibold text-orange-800 tabular-nums">
+                      Termina en {formatFlashCountdown(fo.endsAt, flashNowMs)}
+                      {rem !== null ? ` · Quedan ${rem} u.` : ''}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {allowPromotions && activeAutoPromos.length > 0 ? (
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-950">
             <Tag className="h-4 w-4 shrink-0 text-amber-700" />
@@ -1570,33 +1668,71 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {filteredProducts.map((product) => (
-                  <article
-                    key={product.id}
-                    className={`flex gap-3.5 rounded-2xl border bg-white p-3.5 transition-all ${
-                      product.isAvailable
-                        ? 'border-slate-200/90 hover:border-blue-700/40 hover:shadow-[0_6px_18px_-6px_rgba(15,23,42,0.08)]'
-                        : 'border-slate-200/80 bg-slate-50 opacity-65'
-                    }`}
-                  >
-                    <ProductThumbnail imageUrl={product.imageUrl} name={product.name} />
-                    <div className="flex min-w-0 flex-1 flex-col justify-between">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h3 className="font-display text-sm font-bold text-slate-900 leading-snug">
-                              {product.name}
-                            </h3>
-                            {product.isCombo && (
-                              <span className="mt-0.5 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
-                                Combo Armable
+                {filteredProducts.map((product) => {
+                  const matchedFlash = getBestProductFlashOffer(
+                    liveFlashOffers,
+                    product.id,
+                    product.priceCents,
+                    'dine_in',
+                    branch?.id ?? null,
+                    flashNowMs,
+                  );
+                  const flashUnitCents = matchedFlash
+                    ? computeClientFlashUnitPricing(matchedFlash, product.priceCents)
+                        .flashUnitPriceCents
+                    : null;
+                  const flashRem = matchedFlash
+                    ? getClientRemainingFlashUnits(matchedFlash)
+                    : null;
+                  return (
+                    <article
+                      key={product.id}
+                      className={`flex gap-3.5 rounded-2xl border bg-white p-3.5 transition-all ${
+                        product.isAvailable
+                          ? matchedFlash
+                            ? 'border-amber-300 hover:border-amber-400 hover:shadow-[0_6px_18px_-6px_rgba(15,23,42,0.08)]'
+                            : 'border-slate-200/90 hover:border-blue-700/40 hover:shadow-[0_6px_18px_-6px_rgba(15,23,42,0.08)]'
+                          : 'border-slate-200/80 bg-slate-50 opacity-65'
+                      }`}
+                    >
+                      <ProductThumbnail imageUrl={product.imageUrl} name={product.name} />
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="font-display text-sm font-bold text-slate-900 leading-snug">
+                                {product.name}
+                              </h3>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                {product.isCombo && (
+                                  <span className="inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
+                                    Combo Armable
+                                  </span>
+                                )}
+                                {matchedFlash && (
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-800 tabular-nums">
+                                    <Zap className="h-3 w-3" />
+                                    {formatClientFlashBadge(matchedFlash)}
+                                    {flashRem !== null ? ` · ${flashRem} u.` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            {flashUnitCents !== null ? (
+                              <div className="shrink-0 text-right tabular-nums">
+                                <p className="font-mono text-[11px] text-slate-400 line-through">
+                                  {formatARS(product.priceCents)}
+                                </p>
+                                <p className="font-mono text-sm font-extrabold text-orange-700">
+                                  {formatARS(flashUnitCents)}
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="font-mono text-sm font-bold text-blue-700 tabular-nums shrink-0">
+                                {formatARS(product.priceCents)}
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-sm font-bold text-blue-700 tabular-nums shrink-0">
-                            {formatARS(product.priceCents)}
-                          </span>
-                        </div>
                         {product.description && (
                           <p className="mt-1 line-clamp-2 text-xs text-slate-500">
                             {product.description}
@@ -1659,7 +1795,8 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
                       </div>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
@@ -2213,6 +2350,20 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
                   />
                 </label>
 
+                {flashPreview.totalFlashDiscountCents > 0 && (
+                  <div className="mt-3 flex items-center justify-between rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-orange-800">
+                    <span className="inline-flex items-center gap-1.5 truncate pr-2">
+                      <Zap className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+                      <span className="truncate">
+                        Flash ({flashPreview.appliedTitles.join(' + ')})
+                      </span>
+                    </span>
+                    <span className="font-mono tabular-nums shrink-0">
+                      -{formatARS(flashPreview.totalFlashDiscountCents)}
+                    </span>
+                  </div>
+                )}
+
                 {allowPromotions && (
                   <>
                     <label className="mt-3 block text-xs font-semibold text-slate-700">
@@ -2243,7 +2394,9 @@ export function CustomerApp({ initialQrToken }: CustomerAppProps) {
                     {formatARS(
                       Math.max(
                         0,
-                        cartTotalCents - (allowPromotions ? promoPreview.discountCents : 0),
+                        cartTotalCents -
+                          flashPreview.totalFlashDiscountCents -
+                          (allowPromotions ? promoPreview.discountCents : 0),
                       ),
                     )}
                   </span>

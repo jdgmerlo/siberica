@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { dispatchTransactionalEmail } from '../../../server/messaging.ts';
 import { invalidateTenantMenuCache } from '../../../server/redisCache.ts';
 import { createPool, db } from '../index.ts';
@@ -10,9 +10,10 @@ import {
   serializeSafeTenant,
   writeAudit,
 } from '../repository.ts';
-import { messageDeliveries, orders, promotions, tenants } from '../schema.ts';
+import { branches, messageDeliveries, orders, products, promotions, tenants } from '../schema.ts';
 import type { PromotionType } from '../../types.ts';
 import { serializeMessageDelivery, serializePromotion } from './blocksShared.ts';
+import { listTenantFlashOffers } from './flashOffers.ts';
 
 export async function listMessageDeliveries(tenantId?: number | null) {
   if (tenantId) {
@@ -77,15 +78,28 @@ export async function getCrmAndDeliveryWorkspace(tenantId: number) {
     );
   }
   const f = ent.plan.featuresJson;
-  if (!f.onlineDeliveryStore && !f.promotionsAndCoupons && !f.automatedMessaging) {
+  if (
+    !f.onlineDeliveryStore &&
+    !f.promotionsAndCoupons &&
+    !f.automatedMessaging &&
+    !f.flashOffers
+  ) {
     throw new PlanRestrictionError(
-      `La función "Tienda Online, Promociones y Mensajería" no está incluida en tu plan actual (${ent.plan.name}). Actualizá al plan Pro o Enterprise desde "Mi Plan & Suscripción".`,
+      `La función "Tienda Online, Ofertas Flash, Promociones y Mensajería" no está incluida en tu plan actual (${ent.plan.name}). Actualizá al plan Pro o Enterprise desde "Mi Plan & Suscripción".`,
       'PLAN_UPGRADE_REQUIRED',
       403,
     );
   }
 
-  const [tenantRow, promoRows, recentDeliveries, deliveryOrders] = await Promise.all([
+  const [
+    tenantRow,
+    promoRows,
+    recentDeliveries,
+    deliveryOrders,
+    flashOffersList,
+    tenantBranches,
+    tenantProducts,
+  ] = await Promise.all([
     db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1),
     db.select().from(promotions).where(eq(promotions.tenantId, tenantId)).orderBy(desc(promotions.id)),
     db
@@ -95,6 +109,27 @@ export async function getCrmAndDeliveryWorkspace(tenantId: number) {
       .orderBy(desc(messageDeliveries.id))
       .limit(50),
     db.select().from(orders).where(eq(orders.tenantId, tenantId)).orderBy(desc(orders.id)).limit(120),
+    f.flashOffers ? listTenantFlashOffers(tenantId) : Promise.resolve([]),
+    f.flashOffers
+      ? db
+          .select({ id: branches.id, name: branches.name, isOpenNow: branches.isOpenNow })
+          .from(branches)
+          .where(and(eq(branches.tenantId, tenantId), eq(branches.isActive, true)))
+          .orderBy(asc(branches.id))
+      : Promise.resolve([]),
+    f.flashOffers
+      ? db
+          .select({
+            id: products.id,
+            name: products.name,
+            priceCents: products.priceCents,
+            imageUrl: products.imageUrl,
+            isAvailable: products.isAvailable,
+          })
+          .from(products)
+          .where(eq(products.tenantId, tenantId))
+          .orderBy(asc(products.name))
+      : Promise.resolve([]),
   ]);
 
   if (!tenantRow[0]) throw new Error('Restaurante no encontrado.');
@@ -102,6 +137,9 @@ export async function getCrmAndDeliveryWorkspace(tenantId: number) {
   return {
     tenant: serializeSafeTenant(tenantRow[0]),
     promotions: promoRows.map(serializePromotion),
+    flashOffers: flashOffersList,
+    branches: tenantBranches,
+    products: tenantProducts,
     messageDeliveries: recentDeliveries.map(serializeMessageDelivery),
     deliveryOrders: deliveryOrders.filter((o) =>
       ['delivery', 'pickup'].includes(o.orderChannel || 'dine_in'),

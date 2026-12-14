@@ -277,6 +277,11 @@ export function createServerContainer(): ServerContainer {
     deliveryCrm: {
       updateTenantDeliverySettings: blocksRepo.updateTenantDeliverySettings,
       getCrmAndDeliveryWorkspace: blocksRepo.getCrmAndDeliveryWorkspace,
+      getAdminFlashOffersWorkspace: blocksRepo.getAdminFlashOffersWorkspace,
+      listTenantFlashOffers: blocksRepo.listTenantFlashOffers,
+      createFlashOffer: blocksRepo.createFlashOffer,
+      stopFlashOffer: blocksRepo.stopFlashOffer,
+      deleteFlashOffer: blocksRepo.deleteFlashOffer,
       createPromotion: blocksRepo.createPromotion,
       togglePromotionStatus: blocksRepo.togglePromotionStatus,
       deletePromotion: blocksRepo.deletePromotion,

@@ -32,6 +32,7 @@ export interface PlanFeatures {
   onlineDeliveryStore: boolean;
   automatedMessaging: boolean;
   promotionsAndCoupons: boolean;
+  flashOffers: boolean;
   offlineMenuCache: boolean;
   staffPinAntifraud: boolean;
   combosBuilder: boolean;
@@ -309,7 +310,14 @@ export const PLAN_FEATURE_LABELS: Array<{
   {
     key: 'promotionsAndCoupons',
     label: 'Promociones, Happy Hour & Cupones',
-    description: 'Cupones de descuento, Happy Hour programado y Flash Happy Hour automático según ocupación.',
+    description: 'Cupones de descuento y promociones automáticas por día y horario.',
+    category: 'Reputación & Crecimiento',
+    importance: 'Crecimiento',
+  },
+  {
+    key: 'flashOffers',
+    label: 'Ofertas Flash en Vivo (Relámpago & Anti-Merma)',
+    description: 'Lanzá ofertas por tiempo límite y cupo limitado con cuenta regresiva en SIBERICA Go, Carta QR y Tienda Online, además de Flash Happy Hour automático.',
     category: 'Reputación & Crecimiento',
     importance: 'Crecimiento',
   },
@@ -1637,6 +1645,34 @@ export const ORDER_CHANNEL_LABELS: Record<OrderChannel, string> = {
   delivery: 'Delivery Propio',
 };
 
+export type FlashOfferDiscountType = 'percent' | 'fixed_price' | 'two_for_one';
+
+export interface FlashOfferRecord {
+  id: number;
+  tenantId: number;
+  branchId: number | null;
+  branchName?: string | null;
+  productId: number | null;
+  productName?: string | null;
+  productImageUrl?: string;
+  title: string;
+  description: string;
+  discountType: FlashOfferDiscountType;
+  discountPercent: number;
+  originalPriceCents: number;
+  flashPriceCents: number;
+  totalUnits: number | null;
+  claimedUnits: number;
+  remainingUnits: number | null;
+  channel: 'all' | 'dine_in' | 'delivery';
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  isLiveNow: boolean;
+  createdByEmail?: string;
+  createdAt: string;
+}
+
 export interface PublicDiscoveryOffer {
   id: number;
   name: string;
@@ -1648,6 +1684,16 @@ export interface PublicDiscoveryOffer {
   label: string;
   isActiveNow: boolean;
   isFlashAuto?: boolean;
+  isFlashOffer?: boolean;
+  flashOfferId?: number;
+  endsAt?: string;
+  remainingUnits?: number | null;
+  totalUnits?: number | null;
+  productId?: number | null;
+  productName?: string | null;
+  originalPriceCents?: number;
+  flashPriceCents?: number;
+  channel?: 'all' | 'dine_in' | 'delivery';
 }
 
 export interface PublicDiscoveryFlashHappyHour {
@@ -1692,6 +1738,7 @@ export interface PublicDiscoveryVenue {
   totalTablesCount: number;
   occupancyPct?: number;
   flashHappyHour?: PublicDiscoveryFlashHappyHour | null;
+  activeFlashOffers?: FlashOfferRecord[];
   ratingAvg: number | null;
   ratingCount: number;
   publicBookingEnabled: boolean;

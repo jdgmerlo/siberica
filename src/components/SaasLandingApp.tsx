@@ -264,7 +264,7 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                   Llená tus mesas los días flojos, frená la merma y protegé tus 5★ en Google.
                 </h1>
                 <p className="max-w-xl text-base leading-relaxed text-slate-300">
-                  Arrancá hoy con <strong className="text-white">Carta QR gratis ($0/mes, sin tarjeta)</strong> y presencia opcional en <strong className="text-sky-300">SIBERICA Go</strong>. Cuando quieras escalar, sumá Mozo IA que sube tu ticket promedio, Flash Happy Hour automático según ocupación, stock simple por unidad con agotado en vivo y AFIP/ARCA.
+                  Arrancá hoy con <strong className="text-white">Carta QR gratis ($0/mes, sin tarjeta)</strong> y presencia opcional en <strong className="text-sky-300">SIBERICA Go</strong>. Cuando quieras escalar a Pro o Enterprise, sumá Ofertas Flash en vivo con cuenta regresiva y cupo anti-merma, Mozo IA, stock por unidad y AFIP/ARCA.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -335,7 +335,7 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
               <div>
                 <dt className="text-slate-400">Demanda B2C conectada</dt>
                 <dd className="mt-1 font-mono text-lg font-extrabold text-white">
-                  Flash Happy Hour en vivo
+                  Ofertas Flash en vivo
                 </dd>
               </div>
               <div>
@@ -432,8 +432,8 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                 {
                   num: '01.',
                   icon: Zap,
-                  title: 'Mesas Libres Ahora + Flash Happy Hour',
-                  desc: 'Si tu salón baja del % de ocupación un miércoles, SIBERICA Go lanza un Flash Happy Hour automático con reserva en 1 clic.',
+                  title: 'Ofertas Flash en Vivo + Mesas Libres Ahora',
+                  desc: 'Publicá promos relámpago con reloj y cupo limitado anti-merma en SIBERICA Go, Carta QR y Tienda Online, o dispará Flash Happy Hour automático por baja ocupación.',
                 },
                 {
                   num: '02.',
@@ -496,7 +496,7 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                   Planes pensados para cada tipo de local
                 </h2>
                 <p className="mt-2 text-sm text-slate-600">
-                  Empezá gratis para siempre con <strong>Starter Free ($0/mes, sin tarjeta)</strong> para tu carta QR y presencia en <strong>SIBERICA Go</strong>, o pasate a Pro para sumar Mozo IA, Stock, ARCA y Flash Happy Hour.
+                  Empezá gratis para siempre con <strong>Starter Free ($0/mes, sin tarjeta)</strong> para tu carta QR y presencia en <strong>SIBERICA Go</strong>, o pasate a Pro / Enterprise para sumar Ofertas Flash en Vivo, Mozo IA, Stock y ARCA.
                 </p>
               </div>
 

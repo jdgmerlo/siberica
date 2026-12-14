@@ -476,7 +476,7 @@ export function AdminTablesTab({
                 </select>
               </div>
 
-              {features && !features.promotionsAndCoupons ? (
+              {features && !features.flashOffers && !features.promotionsAndCoupons ? (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2 text-xs text-amber-950">
                   <p className="font-bold inline-flex items-center gap-1.5">
                     <Zap className="h-3.5 w-3.5 text-amber-700" />

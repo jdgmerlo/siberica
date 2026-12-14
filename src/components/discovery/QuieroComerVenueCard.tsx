@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   Star,
   Utensils,
+  Zap,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -15,7 +16,14 @@ import {
   type Coords,
   type QuickBookTarget,
 } from '../../hooks/useDiscoveryRadar.ts';
-import { type PublicDiscoveryVenue } from '../../types.ts';
+import { formatARS, type PublicDiscoveryVenue } from '../../types.ts';
+import {
+  computeClientFlashUnitPricing,
+  formatClientFlashBadge,
+  formatFlashCountdown,
+  getClientRemainingFlashUnits,
+  isClientFlashOfferLive,
+} from '../../utils/flashOffersClient.ts';
 import { formatDistanceLabelLike } from '../../utils/geoFormat.ts';
 
 interface QuieroComerVenueCardProps {
@@ -23,6 +31,7 @@ interface QuieroComerVenueCardProps {
   isFavorite: boolean;
   isSelected: boolean;
   userCoords: Coords | null;
+  nowMs?: number;
   onSelect: (branchId: number) => void;
   onToggleFavorite: (branchId: number) => void;
   onOpenDetail: (venue: PublicDiscoveryVenue) => void;
@@ -34,6 +43,7 @@ export function QuieroComerVenueCard({
   isFavorite,
   isSelected,
   userCoords,
+  nowMs,
   onSelect,
   onToggleFavorite,
   onOpenDetail,
@@ -42,7 +52,14 @@ export function QuieroComerVenueCard({
   const coverSrc = getVenueCoverImage(venue);
   const [imgFailed, setImgFailed] = useState(false);
 
-  const regularOffer = venue.activeOffers.find((o) => !o.isFlashAuto) ?? null;
+  const liveFlash =
+    (venue.activeFlashOffers || []).find((o) => isClientFlashOfferLive(o, { nowMs })) ?? null;
+  const liveFlashRemaining = liveFlash ? getClientRemainingFlashUnits(liveFlash) : null;
+  const liveFlashPrice =
+    liveFlash && liveFlash.productId && liveFlash.originalPriceCents > 0
+      ? computeClientFlashUnitPricing(liveFlash, liveFlash.originalPriceCents).flashUnitPriceCents
+      : null;
+  const regularOffer = venue.activeOffers.find((o) => !o.isFlashAuto && !o.isFlashOffer) ?? null;
 
   return (
     <article
@@ -142,6 +159,45 @@ export function QuieroComerVenueCard({
             </span>
           </div>
 
+          {liveFlash && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail(venue);
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2 text-left transition-colors hover:border-amber-400"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+                  <span className="rounded bg-[#061B36] px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                    {formatClientFlashBadge(liveFlash)}
+                  </span>
+                  <span className="truncate text-xs font-extrabold text-[#061B36]">
+                    {liveFlash.title}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-amber-900 tabular-nums">
+                  <span>Termina en {formatFlashCountdown(liveFlash.endsAt, nowMs)}</span>
+                  {liveFlashRemaining !== null && (
+                    <span>· Quedan {liveFlashRemaining} u.</span>
+                  )}
+                </div>
+              </div>
+              {liveFlashPrice !== null && (
+                <div className="shrink-0 text-right tabular-nums">
+                  <p className="font-mono text-[10px] text-slate-400 line-through">
+                    {formatARS(liveFlash.originalPriceCents)}
+                  </p>
+                  <p className="font-mono text-xs font-extrabold text-orange-700">
+                    {formatARS(liveFlashPrice)}
+                  </p>
+                </div>
+              )}
+            </button>
+          )}
+
           {venue.flashHappyHour?.active ? (
             <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2">
               <div className="min-w-0">
@@ -174,14 +230,14 @@ export function QuieroComerVenueCard({
                 </button>
               )}
             </div>
-          ) : regularOffer ? (
+          ) : !liveFlash && regularOffer ? (
             <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-amber-800">
               <Flame className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span className="truncate">
                 {regularOffer.name} · {regularOffer.label}
               </span>
             </p>
-          ) : venue.combosCount > 0 ? (
+          ) : !liveFlash && venue.combosCount > 0 ? (
             <p className="truncate text-xs font-semibold text-slate-600">
               {venue.combosCount} {venue.combosCount === 1 ? 'combo' : 'combos'} en carta
             </p>

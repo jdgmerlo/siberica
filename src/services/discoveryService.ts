@@ -1,5 +1,6 @@
 import type {
   Category,
+  FlashOfferRecord,
   Product,
   PublicDiscoveryFlashHappyHour,
   PublicDiscoveryOffer,
@@ -44,6 +45,7 @@ export interface VenueDetailPayload {
     occupancyPct?: number;
     flashHappyHour?: PublicDiscoveryFlashHappyHour | null;
   };
+  activeFlashOffers?: FlashOfferRecord[];
   activeOffers: PublicDiscoveryOffer[];
   categories: Category[];
   products: Product[];

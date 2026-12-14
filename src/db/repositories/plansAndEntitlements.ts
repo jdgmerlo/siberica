@@ -93,6 +93,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
       onlineDeliveryStore: false,
       automatedMessaging: false,
       promotionsAndCoupons: false,
+      flashOffers: false,
       offlineMenuCache: true,
       staffPinAntifraud: false,
       combosBuilder: false,
@@ -103,7 +104,8 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
   {
     code: 'Pro',
     name: 'Pro',
-    tagline: 'Salón, mozos, cocina KDS, stock por unidad, facturación ARCA, checkout QR, delivery y Mozo IA',
+    tagline:
+      'Salón, mozos, cocina KDS, stock por unidad, facturación ARCA, checkout QR, Ofertas Flash, delivery y Mozo IA',
     targetAudience: 'Restaurantes, pizzerías y bistrós con servicio completo en mesas',
     monthlyPriceCents: 5490000,
     annualPriceCents: 54900000,
@@ -139,6 +141,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
       onlineDeliveryStore: true,
       automatedMessaging: true,
       promotionsAndCoupons: true,
+      flashOffers: true,
       offlineMenuCache: true,
       staffPinAntifraud: true,
       combosBuilder: true,
@@ -150,7 +153,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
     code: 'Enterprise',
     name: 'Enterprise',
     tagline:
-      'Multi-sucursal (hasta 25 locales), Pulso Móvil Ejecutivo (/pulso) con resumen nocturno WhatsApp y alto cupo de IA',
+      'Multi-sucursal (hasta 25 locales), Ofertas Flash en Vivo, Pulso Móvil Ejecutivo (/pulso) con resumen nocturno WhatsApp y alto cupo de IA',
     targetAudience: 'Grupos gastronómicos, franquicias y patios cerveceros multi-sede',
     monthlyPriceCents: 11490000,
     annualPriceCents: 114900000,
@@ -186,6 +189,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
       onlineDeliveryStore: true,
       automatedMessaging: true,
       promotionsAndCoupons: true,
+      flashOffers: true,
       offlineMenuCache: true,
       staffPinAntifraud: true,
       combosBuilder: true,
@@ -325,7 +329,9 @@ export async function ensureDefaultSaasPlans(): Promise<void> {
           if (seed.code === 'Pro' && !wasEditedByOwner) {
             if (
               current.tagline ===
-              'Salón, mozos, monitor de cocina, facturación ARCA, stock, checkout QR y Mozo IA'
+                'Salón, mozos, monitor de cocina, facturación ARCA, stock, checkout QR y Mozo IA' ||
+              current.tagline ===
+                'Salón, mozos, cocina KDS, stock por unidad, facturación ARCA, checkout QR, delivery y Mozo IA'
             ) {
               shouldMigrateTagline = true;
             }
@@ -333,7 +339,9 @@ export async function ensureDefaultSaasPlans(): Promise<void> {
           if (seed.code === 'Enterprise' && !wasEditedByOwner) {
             if (
               current.tagline.includes('Ingeniería de Menú') ||
-              current.tagline.includes('Agregadores Delivery')
+              current.tagline.includes('Agregadores Delivery') ||
+              current.tagline ===
+                'Multi-sucursal (hasta 25 locales), Pulso Móvil Ejecutivo (/pulso) con resumen nocturno WhatsApp y alto cupo de IA'
             ) {
               shouldMigrateTagline = true;
             }
@@ -543,6 +551,7 @@ export async function updateSaasPlan(
     onlineDeliveryStore: pickFeat('onlineDeliveryStore'),
     automatedMessaging: pickFeat('automatedMessaging'),
     promotionsAndCoupons: pickFeat('promotionsAndCoupons'),
+    flashOffers: pickFeat('flashOffers'),
     offlineMenuCache: pickFeat('offlineMenuCache'),
     staffPinAntifraud: pickFeat('staffPinAntifraud'),
     combosBuilder: pickFeat('combosBuilder'),
