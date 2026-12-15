@@ -57,7 +57,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
   {
     code: 'Starter',
     name: 'Starter Free',
-    tagline: 'Carta Digital QR gratis ($0/mes, sin tarjeta) y presencia en SIBERICA Go',
+    tagline: 'Carta Digital QR gratis ($0/mes, sin tarjeta) y presencia en SIBERICA Go (/go)',
     targetAudience: 'Bares, cafeterías y locales que quieren Carta QR gratis + visibilidad en SIBERICA Go',
     monthlyPriceCents: 0,
     annualPriceCents: 0,
@@ -99,13 +99,14 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
       combosBuilder: false,
       discoveryFeed: true,
       executivePulse: false,
+      sibericaBrain: false,
     },
   },
   {
     code: 'Pro',
     name: 'Pro',
     tagline:
-      'Salón, mozos, cocina KDS, stock por unidad, facturación ARCA, checkout QR, Ofertas Flash, delivery y Mozo IA',
+      'Salón, mozos, cocina KDS, stock por unidad, ARCA, checkout QR, Ofertas Flash en Vivo, delivery 0% y Mozo IA',
     targetAudience: 'Restaurantes, pizzerías y bistrós con servicio completo en mesas',
     monthlyPriceCents: 5490000,
     annualPriceCents: 54900000,
@@ -147,14 +148,15 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
       combosBuilder: true,
       discoveryFeed: true,
       executivePulse: false,
+      sibericaBrain: false,
     },
   },
   {
     code: 'Enterprise',
     name: 'Enterprise',
     tagline:
-      'Multi-sucursal (hasta 25 locales), Ofertas Flash en Vivo, Pulso Móvil Ejecutivo (/pulso) con resumen nocturno WhatsApp y alto cupo de IA',
-    targetAudience: 'Grupos gastronómicos, franquicias y patios cerveceros multi-sede',
+      'SIBERICA Brain (Piloto Automático 4 pilares), Pulso Móvil (/pulso) + WhatsApp nocturno, Multi-Sucursal (25 sedes) y 15.000 IA/mes',
+    targetAudience: 'Grupos gastronómicos, franquicias y locales que buscan piloto automático total',
     monthlyPriceCents: 11490000,
     annualPriceCents: 114900000,
     trialDays: 14,
@@ -195,6 +197,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
       combosBuilder: true,
       discoveryFeed: true,
       executivePulse: true,
+      sibericaBrain: true,
     },
   },
 ];
@@ -327,22 +330,32 @@ export async function ensureDefaultSaasPlans(): Promise<void> {
           let migratedLimits: PlanLimitsJson | null = null;
 
           if (seed.code === 'Pro' && !wasEditedByOwner) {
-            if (
-              current.tagline ===
-                'Salón, mozos, monitor de cocina, facturación ARCA, stock, checkout QR y Mozo IA' ||
-              current.tagline ===
-                'Salón, mozos, cocina KDS, stock por unidad, facturación ARCA, checkout QR, delivery y Mozo IA'
-            ) {
+            if (!mergedFeat.flashOffers) {
+              mergedFeat.flashOffers = true;
+              changed = true;
+            }
+            if (!mergedFeat.discoveryFeed) {
+              mergedFeat.discoveryFeed = true;
+              changed = true;
+            }
+            if (current.tagline !== seed.tagline || current.targetAudience !== seed.targetAudience) {
               shouldMigrateTagline = true;
             }
           }
           if (seed.code === 'Enterprise' && !wasEditedByOwner) {
-            if (
-              current.tagline.includes('Ingeniería de Menú') ||
-              current.tagline.includes('Agregadores Delivery') ||
-              current.tagline ===
-                'Multi-sucursal (hasta 25 locales), Pulso Móvil Ejecutivo (/pulso) con resumen nocturno WhatsApp y alto cupo de IA'
-            ) {
+            for (const entKey of [
+              'flashOffers',
+              'executivePulse',
+              'sibericaBrain',
+              'multiBranch',
+              'discoveryFeed',
+            ] as const) {
+              if (!mergedFeat[entKey]) {
+                mergedFeat[entKey] = true;
+                changed = true;
+              }
+            }
+            if (current.tagline !== seed.tagline || current.targetAudience !== seed.targetAudience) {
               shouldMigrateTagline = true;
             }
           }
@@ -557,6 +570,7 @@ export async function updateSaasPlan(
     combosBuilder: pickFeat('combosBuilder'),
     discoveryFeed: pickFeat('discoveryFeed'),
     executivePulse: pickFeat('executivePulse'),
+    sibericaBrain: pickFeat('sibericaBrain'),
   };
 
   const [updated] = await db

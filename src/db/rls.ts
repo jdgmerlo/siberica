@@ -72,6 +72,8 @@ export const STRICT_TENANT_RLS_TABLES = [
   'subscription_invoices',
   'plan_change_requests',
   'ai_usage_logs',
+  'brain_configs',
+  'brain_decisions',
 ] as const;
 
 export const NULLABLE_TENANT_RLS_TABLES = [

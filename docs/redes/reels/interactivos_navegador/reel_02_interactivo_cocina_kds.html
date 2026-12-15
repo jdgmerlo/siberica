@@ -97,20 +97,20 @@
         dur: 4000,
         tag: '03 · COCINA KDS + STOCK',
         title: 'Comandas ordenadas y stock al día',
-        sub: 'Cada plato listo avisa al mozo y descuenta la receta del inventario.',
-        voice: '“Cocina ve tiempos y alergias en pantalla oscura. Cuando sale el plato, descuenta stock por receta.”',
+        sub: 'Cada plato avisa al mozo, descuenta stock por unidad y activa Agotado Automático en 0.',
+        voice: '“Cocina ve tiempos y alergias en pantalla oscura. Al salir, descuenta stock por unidad y en Enterprise el Escudo Anti-Colapso KDS ajusta la demora.”',
         render: () => '<img src="../../capturas/09_monitor_cocina_kds_desktop.png" alt="Cocina KDS" />'
       },
       {
         dur: 3500,
         tag: '04 · SIMULACIÓN + CTA',
         title: 'Plan Pro completo: $54.900/mes',
-        sub: 'Salón + KDS + Caja AFIP/ARCA + Stock por receta. 14 días gratis.',
+        sub: 'Salón + KDS + Caja AFIP/ARCA + Ofertas Flash + Stock por unidad. 14 días gratis.',
         voice: '“Ordená tu restaurante hoy con 14 días gratis. Escribinos “PRO” por mensaje directo.”',
         render: () => `
           <div class="sim-card">
             <div class="sim-row"><span>Bife de Chorizo 400g</span><strong style="color:#FBBF24;">En fuego · 04m</strong></div>
-            <div class="sim-row"><span>Stock Carne Angus</span><strong style="color:#34D399;">-0.40 kg descontado</strong></div>
+            <div class="sim-row"><span>Stock Bife Angus</span><strong style="color:#34D399;">-1 unidad descontada</strong></div>
             <button class="sim-btn" onclick="this.textContent='✓ Comanda lista · Mozo notificado en vivo'">Marcar Plato Listo en KDS</button>
           </div>`
       }

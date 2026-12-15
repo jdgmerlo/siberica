@@ -265,9 +265,11 @@ export function AdminReservationsReputationTab({
                         Mesa {tbl.code} ({tbl.seats} sillas) —{' '}
                         {tbl.status === 'reserved'
                           ? 'Reservada'
-                          : tbl.status === 'occupied'
-                            ? 'Ocupada'
-                            : 'Libre'}
+                          : tbl.status === 'browsing'
+                            ? 'Mirando carta'
+                            : tbl.status === 'occupied'
+                              ? 'Ocupada'
+                              : 'Libre'}
                       </option>
                     ))}
                   </select>

@@ -21,6 +21,7 @@ import {
   syncProductsAvailabilityFromStock,
   writeAudit,
 } from './shared.ts';
+import { evaluateMarginShieldForTenant } from './sibericaBrain.ts';
 
 // --- D. STOCK SIMPLE POR UNIDAD & DESCUENTO AUTOMÁTICO ---
 export async function listStockWorkspace(tenantId: number) {
@@ -138,6 +139,8 @@ export async function upsertIngredient(
     if (syncRes.pausedProductIds.length > 0 || syncRes.restoredProductIds.length > 0) {
       await invalidateTenantMenuCache(actor.tenantId);
     }
+
+    await evaluateMarginShieldForTenant(actor.tenantId);
 
     return serializeIngredient(updated);
   }
@@ -269,6 +272,10 @@ export async function recordStockMovement(
     details: `${input.type === 'purchase' ? 'Compra' : input.type === 'waste' ? 'Merma' : 'Ajuste'} "${ing.name}": ${deltaMilli > 0 ? '+' : ''}${(deltaMilli / 1000).toFixed(2)} ${ing.unit}${supplierName ? ` · Prov. ${supplierName}` : ''}.`,
   });
 
+  if (input.type === 'purchase') {
+    await evaluateMarginShieldForTenant(actor.tenantId);
+  }
+
   return {
     ingredient: serializeIngredient(result.updatedIng),
     movement: {
@@ -356,6 +363,8 @@ export async function setProductRecipe(
     entityId: String(prod.id),
     details: `Receta/escandallo de "${prod.name}" actualizada (${cleanLines.length} insumos).`,
   });
+
+  await evaluateMarginShieldForTenant(actor.tenantId);
 
   return listStockWorkspace(actor.tenantId);
 }

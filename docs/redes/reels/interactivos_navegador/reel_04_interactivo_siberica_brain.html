@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reel Interactivo 04 — SIBERICA Brain (Piloto Automático) + Pulso Móvil | SIBERICA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; background: #031022; color: #F8FAFC; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 36px; padding: 28px; }
+    .phone-frame { width: 380px; height: 675px; border-radius: 36px; border: 6px solid #1E293B; background: #061B36; position: relative; overflow: hidden; box-shadow: 0 32px 80px rgba(0,0,0,0.65); display: flex; flex-direction: column; justify-content: space-between; padding: 22px; }
+    .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.24; }
+    .grad { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,27,54,0.92) 0%, rgba(6,27,54,0.74) 48%, rgba(4,17,36,0.98) 100%); }
+    .rel { position: relative; z-index: 2; }
+    .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .bar { height: 4px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; cursor: pointer; }
+    .bar > div { height: 100%; width: 0%; background: #38BDF8; }
+    .header { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: 0.12em; font-size: 14px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .pill { background: #0284C7; color: #FFFFFF; padding: 5px 11px; border-radius: 8px; font-size: 11px; font-weight: 900; }
+    .tag { display: inline-block; margin-top: 14px; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: #38BDF8; text-transform: uppercase; }
+    .h1 { margin-top: 6px; font-size: 25px; font-weight: 900; line-height: 1.12; }
+    .sub { margin-top: 8px; font-size: 14px; color: #CBD5E1; line-height: 1.4; }
+    .stage { height: 315px; margin: 12px 0; border-radius: 22px; border: 2px solid rgba(56,189,248,0.28); background: #0B1220; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .stage img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+    .sim-card { padding: 16px; width: 100%; display: flex; flex-direction: column; gap: 9px; }
+    .sim-row { background: rgba(255,255,255,0.08); border: 1px solid rgba(56,189,248,0.22); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .sim-btn { background: #0284C7; color: #fff; border: none; border-radius: 11px; padding: 10px; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .controls { display: flex; gap: 8px; }
+    .btn { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .btn.primary { background: #0284C7; border-color: #0284C7; color: #fff; }
+    .panel { max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
+    .script-box { background: #0B1F3A; border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; padding: 20px; }
+    .scene-item { padding: 10px 12px; border-radius: 10px; cursor: pointer; margin-top: 8px; border: 1px solid transparent; font-size: 13px; color: #CBD5E1; }
+    .scene-item.active { background: rgba(2,132,199,0.22); border-color: #38BDF8; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <img class="bg-img" src="../../imagenes/foto_siberica_brain.jpg" alt="" />
+    <div class="grad"></div>
+    <div class="rel">
+      <div class="bars">
+        <div class="bar" onclick="goScene(0)"><div id="b0"></div></div>
+        <div class="bar" onclick="goScene(1)"><div id="b1"></div></div>
+        <div class="bar" onclick="goScene(2)"><div id="b2"></div></div>
+        <div class="bar" onclick="goScene(3)"><div id="b3"></div></div>
+      </div>
+      <div class="header">
+        <div class="brand"><img src="../../logos/siberica_logo_oficial.png" alt="SIBERICA" /><span>SIBERICA</span></div>
+        <span class="pill">REEL 04 · BRAIN</span>
+      </div>
+      <div id="tag" class="tag"></div>
+      <div id="title" class="h1"></div>
+      <div id="sub" class="sub"></div>
+    </div>
+
+    <div id="stage" class="stage rel"></div>
+
+    <div class="controls rel">
+      <button class="btn primary" id="toggleBtn" onclick="togglePlay()">⏸ Pausar</button>
+      <button class="btn" onclick="nextScene()">Siguiente escena →</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 style="font-size:24px;font-weight:900;">Reel 04 Interactivo: SIBERICA Brain (Piloto Automático) + Pulso (/pulso)</h2>
+    <p style="font-size:14px;color:#94A3B8;line-height:1.5;">
+      Presenta el diferencial exclusivo del Plan Enterprise ($114.900/mes): los 4 pilares del cerebro operativo autónomo con Bitácora 1-clic y el tablero móvil Pulso (/pulso) para el dueño.
+    </p>
+    <div class="script-box">
+      <div style="font-size:12px;font-weight:800;color:#38BDF8;letter-spacing:0.1em;">GUION LOCUCIÓN / SUBTÍTULOS (16 SEGUNDOS)</div>
+      <div id="sceneList"></div>
+    </div>
+    <a href="../reel_04_siberica_brain_piloto_automatico.mp4" download style="display:inline-block;text-align:center;text-decoration:none;background:#0284C7;color:#FFFFFF;font-weight:900;padding:13px 18px;border-radius:12px;">⬇ Descargar MP4 listo para Instagram Reels</a>
+  </div>
+
+  <script>
+    const SCENES = [
+      {
+        dur: 3800,
+        tag: '01 · SALÓN + QR INTELIGENTE',
+        title: 'Detecta mesas "Mirando carta" en vivo',
+        sub: 'Al escanear el QR reserva la mesa y la auto-libera si vence el timeout sin consumo.',
+        voice: '“Con SIBERICA Brain, apenas un cliente escanea el QR, el salón ya marca la mesa mirando carta y la libera sola si se va.”',
+        render: () => '<img src="../../imagenes/foto_siberica_brain.jpg" alt="SIBERICA Brain" />'
+      },
+      {
+        dur: 4200,
+        tag: '02 · ESCUDO KDS + MÁRGENES ANTI-MERMA',
+        title: 'Protege cocina y lanza Flash con margen',
+        sub: 'Sube la demora visible si colapsa KDS y publica Ofertas Flash cuidando tu margen mínimo.',
+        voice: '“Si se llena cocina, sube la demora en QR y Delivery automáticamente, y protege tus márgenes lanzando Ofertas Flash anti-merma.”',
+        render: () => '<img src="../../imagenes/foto_ofertas_flash.jpg" alt="Escudo y Márgenes" />'
+      },
+      {
+        dur: 4200,
+        tag: '03 · PULSO MÓVIL (/PULSO) + BITÁCORA 1-CLIC',
+        title: 'Cada decisión explicada y control en tu celu',
+        sub: 'Auditoria con motivo exacto para deshacer o pausar en 1 clic + alertas antifraude en /pulso.',
+        voice: '“Todo queda en la Bitácora del Cerebro con botón para deshacer en 1 clic, mientras ves la caja real en tu celular con Pulso.”',
+        render: () => '<img src="../../imagenes/foto_pulso_ejecutivo.jpg" alt="Pulso Móvil" />'
+      },
+      {
+        dur: 3800,
+        tag: '04 · EXCLUSIVO PLAN ENTERPRISE',
+        title: 'Enterprise $114.900/mes · 14 días gratis',
+        sub: '25 sucursales · 300 mesas · 15.000 IA/mes · 27 módulos incluidos.',
+        voice: '“Activá SIBERICA Brain 14 días gratis desde nuestra bio y poné tu operación en piloto automático.”',
+        render: () => `
+          <div class="sim-card">
+            <div class="sim-row"><span>Pilar 1 · QR "Mirando carta"</span><strong style="color:#34D399;">Auto-liberación ON</strong></div>
+            <div class="sim-row"><span>Pilar 2 · Escudo Anti-Colapso KDS</span><strong style="color:#38BDF8;">Demora dinámica</strong></div>
+            <div class="sim-row"><span>Pilar 3 · Márgenes + Flash Anti-Merma</span><strong style="color:#FBBF24;">Margen protegido</strong></div>
+            <button class="sim-btn" onclick="this.textContent='✓ Acción auditada o revertida en 1 clic'">Pilar 4 · Bitácora: Deshacer en 1 Clic</button>
+          </div>`
+      }
+    ];
+
+    let idx = 0, elapsed = 0, playing = true, last = performance.now();
+    const listEl = document.getElementById('sceneList');
+    SCENES.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'scene-item';
+      div.id = 'sc_' + i;
+      div.innerHTML = '<strong>' + s.tag + '</strong><br/>' + s.voice;
+      div.onclick = () => goScene(i);
+      listEl.appendChild(div);
+    });
+    function renderScene() {
+      const s = SCENES[idx];
+      document.getElementById('tag').textContent = s.tag;
+      document.getElementById('title').textContent = s.title;
+      document.getElementById('sub').textContent = s.sub;
+      document.getElementById('stage').innerHTML = s.render();
+      SCENES.forEach((_, i) => {
+        document.getElementById('sc_' + i).classList.toggle('active', i === idx);
+        document.getElementById('b' + i).style.width = i < idx ? '100%' : '0%';
+      });
+    }
+    function goScene(i) { idx = i; elapsed = 0; renderScene(); }
+    function nextScene() { goScene((idx + 1) % SCENES.length); }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('toggleBtn').textContent = playing ? '⏸ Pausar' : '▶ Reproducir';
+      last = performance.now();
+    }
+    function tick(now) {
+      const dt = now - last;
+      last = now;
+      if (playing) {
+        elapsed += dt;
+        document.getElementById('b' + idx).style.width = Math.min(100, (elapsed / SCENES[idx].dur) * 100) + '%';
+        if (elapsed >= SCENES[idx].dur) nextScene();
+      }
+      requestAnimationFrame(tick);
+    }
+    renderScene();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

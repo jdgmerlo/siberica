@@ -212,6 +212,16 @@ export interface AdminAiPort {
   runAdminCopilotChat: typeof ai.runAdminCopilotChat;
 }
 
+export interface AdminBrainPort {
+  getBrainWorkspace: typeof blocks.getBrainWorkspace;
+  updateBrainConfig: typeof blocks.updateBrainConfig;
+  updateProductDirectCost: typeof blocks.updateProductDirectCost;
+  runBrainSweepForTenant: typeof blocks.runBrainSweepForTenant;
+  revertBrainDecision: typeof blocks.revertBrainDecision;
+  approveBrainDecision: typeof blocks.approveBrainDecision;
+  dismissBrainDecision: typeof blocks.dismissBrainDecision;
+}
+
 export interface AdminRouterDeps {
   menu: AdminMenuPort;
   venue: AdminVenuePort;
@@ -222,6 +232,7 @@ export interface AdminRouterDeps {
   stock: AdminStockEngineeringPort;
   deliveryCrm: AdminDeliveryCrmPort;
   ai: AdminAiPort;
+  brain: AdminBrainPort;
   realtime: RealtimeHubPort;
   http: HttpGuardsPort;
 }

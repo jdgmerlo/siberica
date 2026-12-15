@@ -49,6 +49,7 @@ import {
   validateSafeHttpsUrl,
   writeAudit,
 } from './shared.ts';
+import { evaluateMarginShieldForTenant } from './sibericaBrain.ts';
 
 export async function getTenantWorkspace(tenantId: number) {
   try {
@@ -474,6 +475,7 @@ export async function createProduct(
     name: string;
     description: string;
     pricePesos: number;
+    costPesos?: number;
     ingredients: string[];
     allergens: string[];
     prepMinutes: number;
@@ -491,6 +493,10 @@ export async function createProduct(
   if (!Number.isFinite(priceCents) || priceCents <= 0) {
     throw new Error('El precio debe ser mayor a 0.');
   }
+  const costCents =
+    input.costPesos !== undefined && Number.isFinite(Number(input.costPesos))
+      ? Math.max(0, Math.round(Number(input.costPesos) * 100))
+      : 0;
 
   const existingProducts = await db
     .select({ id: products.id })
@@ -544,6 +550,7 @@ export async function createProduct(
         name: cleanName,
         description: input.description.trim(),
         priceCents,
+        costCents,
         imageUrl: safeImageUrl,
         barcode: '',
         isCombo,
@@ -571,6 +578,7 @@ export async function createProduct(
 
     await invalidateTenantMenuCache(actor.tenantId);
     await invalidateTenantRagCache(actor.tenantId);
+    await evaluateMarginShieldForTenant(actor.tenantId);
 
     return product;
   } catch (error) {
@@ -590,6 +598,7 @@ export async function updateProduct(
     name: string;
     description: string;
     pricePesos: number;
+    costPesos?: number;
     ingredients: string[];
     allergens: string[];
     prepMinutes: number;
@@ -653,6 +662,11 @@ export async function updateProduct(
       : existing.isCombo;
   const station = sanitizeStation(input.station);
 
+  const nextCostCents =
+    input.costPesos !== undefined && Number.isFinite(Number(input.costPesos))
+      ? Math.max(0, Math.round(Number(input.costPesos) * 100))
+      : existing.costCents;
+
   const [updated] = await db
     .update(products)
     .set({
@@ -660,6 +674,7 @@ export async function updateProduct(
       name: cleanName,
       description: input.description.trim(),
       priceCents,
+      costCents: nextCostCents,
       imageUrl: safeImageUrl,
       isCombo,
       comboGroupsJson,
@@ -686,6 +701,7 @@ export async function updateProduct(
 
   await invalidateTenantMenuCache(actor.tenantId);
   await invalidateTenantRagCache(actor.tenantId);
+  await evaluateMarginShieldForTenant(actor.tenantId);
 
   return updated;
 }

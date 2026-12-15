@@ -2685,8 +2685,8 @@ describe('SIBERICA Production Readiness Suite', () => {
       );
     }
 
-    // Exact Pro feature matrix: 23/25 features enabled (all except multiBranch and executivePulse)
-    const expectedProFalse = new Set(['multiBranch', 'executivePulse']);
+    // Exact Pro feature matrix: 23/26 features enabled (all except multiBranch, executivePulse and sibericaBrain)
+    const expectedProFalse = new Set(['multiBranch', 'executivePulse', 'sibericaBrain']);
     for (const [key, val] of Object.entries(proPlan.featuresJson)) {
       assert.equal(
         Boolean(val),
@@ -2695,7 +2695,7 @@ describe('SIBERICA Production Readiness Suite', () => {
       );
     }
 
-    // Exact Enterprise feature matrix: all 25 features enabled
+    // Exact Enterprise feature matrix: all 26 features enabled
     for (const [key, val] of Object.entries(entPlan.featuresJson)) {
       assert.equal(Boolean(val), true, `Enterprise feature ${key} expected true`);
     }

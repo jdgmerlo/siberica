@@ -1,6 +1,7 @@
-import { ArrowRight, Clock, CreditCard, ExternalLink } from 'lucide-react';
+import { ArrowRight, Check, Clock, CreditCard, ExternalLink, Lock } from 'lucide-react';
 import type { FormEvent } from 'react';
 import {
+  PLAN_FEATURE_LABELS,
   formatARS,
   type BillingCycle,
   type PlanChangeRequestRecord,
@@ -200,6 +201,45 @@ export function AdminSubscriptionTab({
                     );
                   })}
                 </div>
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    Módulos Estratégicos Activos
+                  </p>
+                  <div className="grid grid-cols-1 gap-1.5 text-xs">
+                    {[
+                      { label: 'SIBERICA Brain (Piloto Automático)', enabled: entitlements.plan.featuresJson.sibericaBrain, tier: 'Enterprise' },
+                      { label: 'Pulso Móvil Ejecutivo (/pulso)', enabled: entitlements.plan.featuresJson.executivePulse, tier: 'Enterprise' },
+                      { label: 'Multi-Sucursal', enabled: entitlements.plan.featuresJson.multiBranch, tier: 'Enterprise' },
+                      { label: 'Ofertas Flash en Vivo', enabled: entitlements.plan.featuresJson.flashOffers, tier: 'Pro+' },
+                      { label: 'Mozo IA + Importador IA', enabled: entitlements.plan.featuresJson.aiAssistant, tier: 'Pro+' },
+                      { label: 'Facturación ARCA A/B/C + NC', enabled: entitlements.plan.featuresJson.cashAndBilling, tier: 'Pro+' },
+                      { label: 'Delivery 0% + Reservas & Maps', enabled: entitlements.plan.featuresJson.onlineDeliveryStore, tier: 'Pro+' },
+                    ].map((mod) => (
+                      <div
+                        key={mod.label}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5"
+                      >
+                        <span className="flex items-center gap-1.5 font-medium text-slate-800">
+                          {mod.enabled ? (
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          ) : (
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          )}
+                          <span className={mod.enabled ? 'text-slate-900' : 'text-slate-400'}>
+                            {mod.label}
+                          </span>
+                        </span>
+                        <span
+                          className={`font-mono text-[10px] font-bold ${
+                            mod.enabled ? 'text-emerald-700' : 'text-slate-400'
+                          }`}
+                        >
+                          {mod.enabled ? 'Activo' : mod.tier}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </>
             )}
           </div>
@@ -326,6 +366,22 @@ export function AdminSubscriptionTab({
                   checkoutCycle === 'annual' ? p.annualPriceCents : p.monthlyPriceCents;
                 const selected = checkoutPlanCode.toLowerCase() === p.code.toLowerCase();
                 const isCurrent = currentPlanCode.toLowerCase() === p.code.toLowerCase();
+                const isFree = p.monthlyPriceCents === 0;
+                const enabledCount = PLAN_FEATURE_LABELS.filter((f) => p.featuresJson[f.key]).length;
+                const highlights = isFree
+                  ? ['Carta QR $0 para siempre', 'SIBERICA Go (/go)', 'Caché local offline']
+                  : p.featuresJson.sibericaBrain
+                    ? [
+                        'SIBERICA Brain (Piloto Automático 4 pilares)',
+                        'Pulso Móvil (/pulso) + WhatsApp nocturno',
+                        `Multi-Sucursal (${p.limitsJson.maxBranches} sedes) + Todo Pro`,
+                      ]
+                    : [
+                        'Ofertas Flash en Vivo + SIBERICA Go',
+                        'Salón, Mozos, Cocina KDS & Stock simple',
+                        'ARCA A/B/C, Mercado Pago QR, Delivery 0% & Mozo IA',
+                      ];
+
                 return (
                   <button
                     key={p.id}
@@ -348,23 +404,77 @@ export function AdminSubscriptionTab({
                           <span className="rounded bg-blue-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
                             Popular
                           </span>
+                        ) : p.featuresJson.sibericaBrain ? (
+                          <span className="rounded bg-[#061B36] px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                            Brain IA
+                          </span>
                         ) : null}
                       </div>
                       <p className="mt-1 font-mono text-lg font-extrabold text-blue-800 tabular-nums">
-                        {formatARS(price)}
+                        {isFree ? '$0' : formatARS(price)}
                         <span className="text-[11px] font-normal text-slate-500">
                           /{checkoutCycle === 'annual' ? 'año' : 'mes'}
                         </span>
                       </p>
+                      <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-700">
+                        {highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-1.5 leading-snug">
+                            <Check className="mt-0.5 h-3 w-3 shrink-0 text-blue-700" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <p className="mt-2 text-[11px] text-slate-600">
+                    <p className="mt-2.5 border-t border-slate-100 pt-2 font-mono text-[10.5px] text-slate-500 tabular-nums">
                       {p.limitsJson.maxTables} mesas · {p.limitsJson.maxProducts} platos ·{' '}
-                      {p.limitsJson.maxStaffUsers} staff · {p.limitsJson.maxBranches} suc.
+                      {p.limitsJson.maxBranches} suc. · {enabledCount} módulos
                     </p>
                   </button>
                 );
               })}
             </div>
+
+            {(() => {
+              const selectedPlanObj = availablePlans.find(
+                (p) => p.code.toLowerCase() === checkoutPlanCode.toLowerCase(),
+              );
+              if (!selectedPlanObj) return null;
+              const selectedFeatures = PLAN_FEATURE_LABELS.filter(
+                (f) => selectedPlanObj.featuresJson[f.key],
+              );
+              return (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold text-slate-900">
+                      Módulos incluidos en {selectedPlanObj.name} ({selectedFeatures.length})
+                    </p>
+                    <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                      {selectedPlanObj.limitsJson.monthlyAiRequests > 0
+                        ? `${selectedPlanObj.limitsJson.monthlyAiRequests} consultas IA/mes`
+                        : 'Sin IA'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {selectedFeatures.map((feat) => (
+                      <div key={feat.key} className="flex items-start gap-1.5 text-[11px] text-slate-700">
+                        <Check className="mt-0.5 h-3 w-3 shrink-0 text-blue-700" />
+                        <span
+                          className={
+                            feat.key === 'sibericaBrain' ||
+                            feat.key === 'executivePulse' ||
+                            feat.key === 'flashOffers'
+                              ? 'font-bold text-slate-950'
+                              : ''
+                          }
+                        >
+                          {feat.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block text-xs font-semibold text-slate-700">

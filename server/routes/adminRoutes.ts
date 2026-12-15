@@ -1,6 +1,7 @@
 import express from 'express';
 import { defaultServerContainer } from '../container.ts';
 import type { AdminRouterDeps } from '../ports/index.ts';
+import { registerBrainAdminRoutes } from './admin/brainAdminRoutes.ts';
 import { registerCashAndStockAdminRoutes } from './admin/cashStockAdminRoutes.ts';
 import { registerGrowthAndAiAdminRoutes } from './admin/growthAiAdminRoutes.ts';
 import { registerMenuAndVenueAdminRoutes } from './admin/menuAndVenueAdminRoutes.ts';
@@ -15,6 +16,7 @@ export function createAdminRouter(
   registerStaffAndSettingsAdminRoutes(router, deps);
   registerCashAndStockAdminRoutes(router, deps);
   registerGrowthAndAiAdminRoutes(router, deps);
+  registerBrainAdminRoutes(router, deps);
 
   return router;
 }

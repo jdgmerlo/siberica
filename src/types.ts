@@ -38,6 +38,7 @@ export interface PlanFeatures {
   combosBuilder: boolean;
   discoveryFeed: boolean;
   executivePulse: boolean;
+  sibericaBrain: boolean;
 }
 
 export interface SaasPlanRecord {
@@ -280,6 +281,13 @@ export const PLAN_FEATURE_LABELS: Array<{
     importance: 'Crecimiento',
   },
   {
+    key: 'sibericaBrain',
+    label: 'SIBERICA Brain (Piloto Automático Enterprise)',
+    description: 'Cerebro operativo autónomo: mesas QR con auto-liberación, escudo anti-colapso en KDS, escudo de márgenes, Ofertas Flash anti-merma protegidas y bitácora auditable con deshacer.',
+    category: 'Inteligencia Artificial',
+    importance: 'Estratégico',
+  },
+  {
     key: 'multiBranch',
     label: 'Multi-Sucursal',
     description: 'Operación de múltiples locales y cajas paralelas bajo una sola cuenta.',
@@ -352,7 +360,7 @@ export type OrderStatus =
   | 'Delivered'
   | 'Rejected'
   | 'Cancelled';
-export type TableStatus = 'available' | 'occupied' | 'attention_needed' | 'reserved';
+export type TableStatus = 'available' | 'browsing' | 'occupied' | 'attention_needed' | 'reserved';
 export type ReservationStatus = 'confirmed' | 'seated' | 'cancelled' | 'completed';
 export type TableRequestType = 'call_waiter' | 'request_bill';
 export type StaffRole = 'restaurant_admin' | 'waiter' | 'kitchen';
@@ -630,6 +638,7 @@ export interface RestaurantTable {
   qrToken: string;
   status: TableStatus;
   mergedIntoTableId?: number | null;
+  browsingStartedAt?: string | null;
   sessionStartedAt: string;
 }
 
@@ -713,6 +722,7 @@ export interface Product {
   name: string;
   description: string;
   priceCents: number;
+  costCents?: number;
   imageUrl: string;
   isCombo?: boolean;
   comboGroupsJson?: ComboGroup[];
@@ -1936,3 +1946,165 @@ export interface ResolvedSibericaQrPayload {
   tableStatus: string;
   redirectPath: string;
 }
+
+export type BrainAutonomyMode = 'copilot' | 'balanced' | 'autopilot';
+export type BrainKdsShieldLevel = 'normal' | 'warning' | 'critical';
+export type BrainDecisionPillar =
+  | 'qr_floor'
+  | 'kds_shield'
+  | 'margin_shield'
+  | 'flash_anti_waste'
+  | 'system';
+export type BrainDecisionStatus =
+  | 'executed'
+  | 'pending_approval'
+  | 'approved'
+  | 'reverted'
+  | 'dismissed';
+
+export type BrainDecisionUndoPayload =
+  | {
+      kind: 'table_status';
+      tableId: number;
+      tableCode: string;
+      previousStatus: TableStatus;
+      targetStatus: TableStatus;
+    }
+  | {
+      kind: 'kds_override';
+      previousEtaMinutes: number;
+      newEtaMinutes: number;
+      previousDeliveryEnabled: boolean;
+      newDeliveryEnabled: boolean;
+      previousLevel: BrainKdsShieldLevel;
+      newLevel: BrainKdsShieldLevel;
+      appliedExtraMinutes: number;
+      pausedDelivery: boolean;
+    }
+  | {
+      kind: 'product_price';
+      productId: number;
+      productName: string;
+      previousPriceCents: number;
+      newPriceCents: number;
+      costCents: number;
+    }
+  | {
+      kind: 'flash_offer';
+      flashOfferId?: number;
+      productId: number;
+      productName: string;
+      title: string;
+      discountPercent: number;
+      totalUnits: number;
+      durationMinutes: number;
+    };
+
+export interface BrainConfigRecord {
+  id: number;
+  tenantId: number;
+  enabled: boolean;
+  autonomyMode: BrainAutonomyMode;
+  qrAutoOccupancyEnabled: boolean;
+  qrBrowsingTimeoutMinutes: number;
+  qrAutoReleasePaidMinutes: number;
+  kdsShieldEnabled: boolean;
+  kdsWarningThresholdOrders: number;
+  kdsCriticalThresholdOrders: number;
+  kdsWarningExtraMinutes: number;
+  kdsPauseDeliveryOnCritical: boolean;
+  kdsCurrentLoadCount: number;
+  kdsShieldLevel: BrainKdsShieldLevel;
+  kdsAppliedExtraMinutes: number;
+  kdsAutoPausedDelivery: boolean;
+  marginShieldEnabled: boolean;
+  minTargetMarginPct: number;
+  marginAutoAdjustPrices: boolean;
+  priceRoundingStepPesos: number;
+  autoFlashAntiWasteEnabled: boolean;
+  autoFlashOccupancyMaxPct: number;
+  autoFlashMinProtectedMarginPct: number;
+  autoFlashDurationMinutes: number;
+  autoFlashMaxDiscountPct: number;
+  lastEvaluatedAt: string | null;
+  updatedByEmail: string;
+  updatedAt: string;
+}
+
+export interface BrainDecisionRecord {
+  id: number;
+  tenantId: number;
+  pillar: BrainDecisionPillar;
+  actionType: string;
+  title: string;
+  reason: string;
+  status: BrainDecisionStatus;
+  entityType: string;
+  entityId: string;
+  impactLabel: string;
+  undoPayloadJson: BrainDecisionUndoPayload | null;
+  canUndo: boolean;
+  revertedByEmail: string;
+  revertedAt: string | null;
+  createdAt: string;
+}
+
+export interface BrainMarginItem {
+  productId: number;
+  productName: string;
+  priceCents: number;
+  costCents: number;
+  costSource: 'recipe' | 'direct' | 'none';
+  marginPct: number | null;
+  suggestedPriceCents: number | null;
+  belowTarget: boolean;
+  isAvailable: boolean;
+}
+
+export interface BrainAntiWasteCandidate {
+  productId: number;
+  productName: string;
+  currentUnits: number;
+  priceCents: number;
+  costCents: number;
+  recommendedDiscountPct: number;
+  protectedFlashPriceCents: number;
+  protectedMarginPct: number;
+}
+
+export interface BrainWorkspacePayload {
+  config: BrainConfigRecord;
+  decisions: BrainDecisionRecord[];
+  liveSnapshot: {
+    salon: {
+      totalTables: number;
+      availableTables: number;
+      browsingTables: number;
+      occupiedTables: number;
+      attentionTables: number;
+      reservedTables: number;
+      occupancyPct: number;
+    };
+    kds: {
+      activeQueueCount: number;
+      avgPrepMinutes: number;
+      shieldLevel: BrainKdsShieldLevel;
+      appliedExtraMinutes: number;
+      autoPausedDelivery: boolean;
+      baseEtaMinutes: number;
+      effectiveEtaMinutes: number;
+      deliveryEnabled: boolean;
+    };
+    margins: {
+      trackedProductsCount: number;
+      belowMarginCount: number;
+      items: BrainMarginItem[];
+    };
+    antiWaste: {
+      currentOccupancyPct: number;
+      eligibleByOccupancy: boolean;
+      candidates: BrainAntiWasteCandidate[];
+    };
+  };
+}
+

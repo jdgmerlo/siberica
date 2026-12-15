@@ -470,9 +470,15 @@ export function OwnerPlansTab({
                 </div>
 
                 <div className="space-y-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                    Módulos Habilitados por Categoría
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                      Módulos Habilitados por Categoría
+                    </p>
+                    <span className="font-mono text-[11px] font-bold text-blue-800 tabular-nums">
+                      {PLAN_FEATURE_LABELS.filter((f) => Boolean(draft.featuresJson[f.key])).length} /{' '}
+                      {PLAN_FEATURE_LABELS.length}
+                    </span>
+                  </div>
                   {(
                     Array.from(
                       new Set(PLAN_FEATURE_LABELS.map((f) => f.category)),

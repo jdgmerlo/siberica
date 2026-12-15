@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/restia.test.ts tests/flash_offers.test.ts tests/architecture_dip.test.ts tests/frontend_architecture.test.ts tests/websocket_realtime.test.ts tests/demo_and_offline_queue.test.ts tests/executive_pulse.test.ts tests/diner_accounts.test.ts tests/security_block1_auth_takeover.test.ts tests/security_block2_postgres_rls.test.ts tests/security_block3_mercadopago.test.ts tests/security_block4_secrets_sessions.test.ts tests/security_block5_ssrf_printers.test.ts tests/security_block6_csp_infra.test.ts tests/security_block7_privacy_indexes.test.ts",
+    "test": "tsx --test tests/restia.test.ts tests/flash_offers.test.ts tests/siberica_brain.test.ts tests/architecture_dip.test.ts tests/frontend_architecture.test.ts tests/websocket_realtime.test.ts tests/demo_and_offline_queue.test.ts tests/executive_pulse.test.ts tests/diner_accounts.test.ts tests/security_block1_auth_takeover.test.ts tests/security_block2_postgres_rls.test.ts tests/security_block3_mercadopago.test.ts tests/security_block4_secrets_sessions.test.ts tests/security_block5_ssrf_printers.test.ts tests/security_block6_csp_infra.test.ts tests/security_block7_privacy_indexes.test.ts",
     "db:push": "tsx src/db/runMigrations.ts",
     "db:migrate": "tsx src/db/runMigrations.ts"
   },

@@ -2133,6 +2133,10 @@ export function WaiterKitchenApp({
                     label: `Libres (${salonTables.filter((t) => t.status === 'available').length})`,
                   },
                   {
+                    id: 'browsing',
+                    label: `Mirando carta (${salonTables.filter((t) => t.status === 'browsing').length})`,
+                  },
+                  {
                     id: 'occupied',
                     label: `Ocupadas (${salonTables.filter((t) => t.status === 'occupied').length})`,
                   },

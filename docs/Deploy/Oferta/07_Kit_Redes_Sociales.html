@@ -7,90 +7,41 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 28px 18px;
+      margin: 0; padding: 28px 18px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-      background: #f1f5f9;
-      color: #061B36;
+      background: #f1f5f9; color: #061B36;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
     header {
-      background: linear-gradient(135deg, #061B36, #061B36);
-      color: #fff;
-      padding: 26px 30px;
-      border-radius: 16px;
-      margin-bottom: 24px;
+      background: linear-gradient(135deg, #061B36, #0C284D);
+      color: #fff; padding: 26px 30px; border-radius: 16px; margin-bottom: 24px;
     }
     header h1 { margin: 0 0 6px; font-size: 26px; }
     header p { margin: 0; color: #cbd5e1; font-size: 14.5px; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 20px;
-    }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
     .card {
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     }
     .img-wrap {
-      background: #061B36;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      max-height: 360px;
-      overflow: hidden;
+      background: #061B36; display: flex; align-items: center; justify-content: center; max-height: 360px; overflow: hidden;
     }
-    .img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .body { padding: 18px 20px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
     .meta {
-      display: inline-block;
-      align-self: flex-start;
-      background: #EFF6FF;
-      color: #061B36;
-      border: 1px solid #BFDBFE;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 6px;
+      display: inline-block; align-self: flex-start; background: #EFF6FF; color: #061B36;
+      border: 1px solid #BFDBFE; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 6px;
     }
+    .meta.ent { background: #061B36; color: #38BDF8; border-color: #0066E6; }
     h2 { margin: 0; font-size: 17px; }
     .copy-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 11px 12px;
-      font-size: 13px;
-      color: #334155;
-      white-space: pre-line;
-      line-height: 1.45;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 11px 12px;
+      font-size: 13px; color: #334155; white-space: pre-line; line-height: 1.45;
     }
-    .actions {
-      margin-top: auto;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-top: 6px;
-    }
+    .actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; padding-top: 6px; }
     .btn {
-      flex: 1;
-      text-align: center;
-      text-decoration: none;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12.5px;
-      cursor: pointer;
-      border: 0;
+      flex: 1; text-align: center; text-decoration: none; padding: 9px 12px; border-radius: 8px;
+      font-weight: 700; font-size: 12.5px; cursor: pointer; border: 0;
     }
     .btn-primary { background: #0066E6; color: #fff; }
     .btn-copy { background: #061B36; color: #fff; }
@@ -99,29 +50,97 @@
 <body>
   <div class="wrap">
     <header>
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:44px;height:44px;border-radius:11px;background:#fff;padding:3px;object-fit:contain;" /><h1 style="margin:0;">Kit Oficial de Redes Sociales — SIBERICA</h1></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:44px;height:44px;border-radius:11px;background:#fff;padding:3px;object-fit:contain;" /><h1 style="margin:0;">Kit Oficial de Redes Sociales — SIBERICA (27 Módulos)</h1></div>
       <p>
-        Imágenes generadas y almacenadas en <code>docs/Deploy/Oferta/imagenes_redes/</code> junto con textos listos para publicar en Instagram, Facebook, LinkedIn y Estados de WhatsApp.
+        Imágenes almacenadas en <code>docs/Deploy/Oferta/imagenes_redes/</code> con textos listos para Instagram, Facebook, LinkedIn y Estados de WhatsApp — actualizados con <strong>SIBERICA Brain</strong>, <strong>Ofertas Flash en Vivo</strong>, <strong>Pulso Móvil (/pulso)</strong> y <strong>SIBERICA Go (/go)</strong>.
       </p>
     </header>
 
     <div class="cards">
       <article class="card">
         <div class="img-wrap">
+          <img src="./imagenes_redes/06_instagram_feed_siberica_brain.jpg" alt="SIBERICA Brain Piloto Automático Enterprise" referrerpolicy="no-referrer" />
+        </div>
+        <div class="body">
+          <span class="meta ent">Exclusivo Enterprise · Feed 1:1</span>
+          <h2>1. SIBERICA Brain: el restaurante en Piloto Automático</h2>
+          <div class="copy-box" id="copy-6">¿Y si tu restaurante se autorregulara solo en los momentos críticos? 🧠✨
+
+Presentamos SIBERICA Brain (Plan Enterprise):
+1️⃣ QR "Mirando carta" + auto-liberación si pasan minutos sin pedido.
+2️⃣ Escudo Anti-Colapso KDS: sube solo la demora en carta y delivery si cocina se llena.
+3️⃣ Escudo de Márgenes + Ofertas Flash anti-merma con piso protegido.
+4️⃣ Bitácora auditable con botón para Deshacer en 1 clic.
+
+Probá Enterprise 14 días gratis desde nuestra bio 👇
+#SIBERICABrain #RestaurantesInteligentes #GastroTech #SIBERICA</div>
+          <div class="actions">
+            <a class="btn btn-primary" href="./imagenes_redes/06_instagram_feed_siberica_brain.jpg" download>Descargar Imagen</a>
+            <button class="btn btn-copy" onclick="copyText('copy-6', this)">Copiar Texto</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="img-wrap">
+          <img src="./imagenes_redes/07_instagram_story_ofertas_flash.jpg" alt="Ofertas Flash en Vivo con reloj y cupos" referrerpolicy="no-referrer" />
+        </div>
+        <div class="body">
+          <span class="meta">Plan Pro &amp; Enterprise · Story / Reel 9:16</span>
+          <h2>2. Ofertas Flash en Vivo con reloj y cupos anti-merma</h2>
+          <div class="copy-box" id="copy-7">¿Te quedaron porciones o tenés mesas vacías un martes? ⚡⏳
+
+Con las Ofertas Flash en Vivo de SIBERICA (Pro y Enterprise) publicás promos relámpago con cuenta regresiva y cupos limitados en SIBERICA Go (/go), Carta QR y tu Tienda Online (/pedir).
+
+Cada pedido descuenta un cupo en vivo y al terminar el reloj desaparece sola.
+#OfertasFlash #SIBERICAGo #LlenaTusMesas #GastronomiaArgentina</div>
+          <div class="actions">
+            <a class="btn btn-primary" href="./imagenes_redes/07_instagram_story_ofertas_flash.jpg" download>Descargar Imagen</a>
+            <button class="btn btn-copy" onclick="copyText('copy-7', this)">Copiar Texto</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="img-wrap">
+          <img src="./imagenes_redes/08_post_pulso_ejecutivo_dueno.jpg" alt="Pulso Móvil Ejecutivo en celular del dueño" referrerpolicy="no-referrer" />
+        </div>
+        <div class="body">
+          <span class="meta ent">Exclusivo Enterprise · Feed / LinkedIn 4:3</span>
+          <h2>3. Pulso Móvil (/pulso) + Resumen Nocturno WhatsApp</h2>
+          <div class="copy-box" id="copy-8">Cerrá el turno desde el celular en 30 segundos, estés o no en el local 📱📊
+
+Con Pulso Móvil Ejecutivo (/pulso) ves en tiempo real:
+• Ventas de hoy vs. semana pasada
+• Plata real por medio de pago
+• Alertas antifraude y stock crítico
+• Resumen Nocturno listo para WhatsApp en 1 toque
+
+Exclusivo Plan Enterprise · 14 días gratis.
+#ManagementGastronomico #PulsoEjecutivo #Franquicias #SIBERICA</div>
+          <div class="actions">
+            <a class="btn btn-primary" href="./imagenes_redes/08_post_pulso_ejecutivo_dueno.jpg" download>Descargar Imagen</a>
+            <button class="btn btn-copy" onclick="copyText('copy-8', this)">Copiar Texto</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="img-wrap">
           <img src="./imagenes_redes/01_instagram_feed_carta_qr.jpg" alt="Carta QR en mesa SIBERICA" referrerpolicy="no-referrer" />
         </div>
         <div class="body">
           <span class="meta">Instagram / Facebook Feed · Formato 1:1</span>
-          <h2>1. Carta QR Moderna &amp; Pedidos sin Demoras</h2>
+          <h2>4. Carta QR Gratis ($0) &amp; Presencia en SIBERICA Go</h2>
           <div class="copy-box" id="copy-1">¿Seguís gastando en reimprimir cartas cada vez que cambiás un precio? 📱🍽️
 
 Con SIBERICA tus clientes escanean el QR de la mesa, ven fotos y precios al instante y piden desde el celular sin esperar.
 
 ✅ Plan Starter Free: $0/mes PARA SIEMPRE (sin tarjeta)
-✅ Aparecé gratis en el mapa ¡Quiero Comer!
+✅ Aparecé gratis en el radar GPS SIBERICA Go (/go)
 
 Escribinos por DM o activá tu carta hoy en 3 minutos 👇
-#RestaurantesArgentina #Gastronomia #CartaQR #SIBERICA #BaresCordoba</div>
+#RestaurantesArgentina #Gastronomia #CartaQR #SIBERICA</div>
           <div class="actions">
             <a class="btn btn-primary" href="./imagenes_redes/01_instagram_feed_carta_qr.jpg" download>Descargar Imagen</a>
             <button class="btn btn-copy" onclick="copyText('copy-1', this)">Copiar Texto</button>
@@ -135,10 +154,10 @@ Escribinos por DM o activá tu carta hoy en 3 minutos 👇
         </div>
         <div class="body">
           <span class="meta">Instagram Stories / Reels / WhatsApp Status · 9:16</span>
-          <h2>2. Adiós Comandas de Papel: Salón + Cocina en Vivo</h2>
+          <h2>5. Adiós Comandas de Papel: Salón + Cocina KDS en Vivo</h2>
           <div class="copy-box" id="copy-2">Cuando el salón está lleno, una comanda perdida te cuesta plata y reseñas. ⚡
 
-Con SIBERICA Pro el mozo toma el pedido en su celular y al segundo suena en el Monitor de Cocina y Barra, descontando stock por receta y ocultando platos agotados automáticamente.
+Con SIBERICA Pro el mozo toma el pedido en su celular y al segundo suena en el Monitor de Cocina KDS, descontando stock por unidad y ocultando platos agotados automáticamente. En Enterprise suma Escudo Anti-Colapso KDS con SIBERICA Brain.
 
 👉 14 días de prueba sin cargo. Consultanos hoy.
 #CocinaProfesional #KDS #GestionGastronomica #SIBERICA</div>
@@ -155,19 +174,18 @@ Con SIBERICA Pro el mozo toma el pedido en su celular y al segundo suena en el M
         </div>
         <div class="body">
           <span class="meta">LinkedIn / Facebook / Portada Web · Formato 16:9</span>
-          <h2>3. Todo tu Restaurante en una Sola Plataforma</h2>
+          <h2>6. Todo tu Restaurante en una Sola Plataforma (27 Módulos)</h2>
           <div class="copy-box" id="copy-3">¿Por qué pagar 3 o 4 sistemas distintos para tu restaurante? 🚀
 
-SIBERICA unifica desde $0 (Starter Free) o en un abono fijo mensual en pesos:
-• Carta QR + Mozo IA (+8% ticket promedio)
-• App Mozos + Monitor KDS Cocina/Barra
-• Caja, Arqueo y Facturación ARCA A/B/C + Notas de Crédito
-• Stock + Agotado Automático + Tienda Delivery 0% comisión
-• Radar ¡Quiero Comer! con Flash Happy Hour por ocupación
-• Control multi-sucursal hasta 25 sedes (Enterprise)
+SIBERICA unifica desde $0 (Starter Free), $54.900 (Pro) y $114.900 (Enterprise):
+• Carta QR + Mozo IA (+8% ticket) + Ofertas Flash en Vivo
+• App Mozos + Monitor KDS Cocina/Barra + Stock Agotado Automático
+• ARCA A/B/C + Notas de Crédito + Mercado Pago QR dividido
+• SIBERICA Go (/go) + Tienda Delivery 0% comisión + Escudo Maps
+• Enterprise: SIBERICA Brain + Pulso Móvil (/pulso) + 25 sedes
 
-Activá gratis o probá Pro 14 días sin riesgo hoy.
-#FoodTech #SaaSGastronomico #ARCA #Franquicias #SIBERICA</div>
+Activá gratis o probá 14 días sin riesgo hoy.
+#FoodTech #SaaSGastronomico #SIBERICABrain #SIBERICA</div>
           <div class="actions">
             <a class="btn btn-primary" href="./imagenes_redes/03_banner_linkedin_facebook_ecosistema.jpg" download>Descargar Imagen</a>
             <button class="btn btn-copy" onclick="copyText('copy-3', this)">Copiar Texto</button>
@@ -181,13 +199,13 @@ Activá gratis o probá Pro 14 días sin riesgo hoy.
         </div>
         <div class="body">
           <span class="meta">Instagram / Facebook Feed · Formato 1:1</span>
-          <h2>4. Dejá de Regalar 30% de Comisión en cada Delivery</h2>
+          <h2>7. Dejá de Regalar 30% de Comisión en cada Delivery</h2>
           <div class="copy-box" id="copy-4">Si vendés por apps externas, casi un tercio de cada pedido se va en comisiones. 🛵💸
 
-Con SIBERICA Pro tenés tu propia Tienda Online de Delivery y Retiro (/pedir/tu-local) conectada a tu cocina, con zonas de envío, cupones, puntos de fidelidad y Mercado Pago directo a tu cuenta.
+Con SIBERICA Pro tenés tu propia Tienda Online (/pedir/tu-local) conectada a tu cocina, con zonas de envío, Ofertas Flash en Vivo, cupones y Mercado Pago directo a tu cuenta.
 
 0% comisión por venta. Abono fijo mensual.
-#DeliverySinComisiones #Restaurantes #Pizzerias #Hamburgueserias #SIBERICA</div>
+#DeliverySinComisiones #Restaurantes #Pizzerias #SIBERICA</div>
           <div class="actions">
             <a class="btn btn-primary" href="./imagenes_redes/04_instagram_feed_delivery_sin_comision.jpg" download>Descargar Imagen</a>
             <button class="btn btn-copy" onclick="copyText('copy-4', this)">Copiar Texto</button>
@@ -201,13 +219,13 @@ Con SIBERICA Pro tenés tu propia Tienda Online de Delivery y Retiro (/pedir/tu-
         </div>
         <div class="body">
           <span class="meta">Instagram / LinkedIn / Carrusel · Formato 4:3</span>
-          <h2>5. Un Mozo IA en cada Mesa para Vender Más Postres y Tragos</h2>
+          <h2>8. Un Mozo IA en cada Mesa para Vender Más Postres y Tragos</h2>
           <div class="copy-box" id="copy-5">¿Tu cliente duda qué pedir o busca opciones sin TACC o vegetarianas? 🤖☕
 
-El Mozo IA de SIBERICA responde al instante desde la carta QR, recomienda maridajes y arma el carrito sugerido para aumentar tu ticket promedio.
+El Mozo IA de SIBERICA responde al instante desde la carta QR, recomienda maridajes y arma el carrito sugerido para aumentar tu ticket promedio +8%.
 
 Incluido en Plan Pro y Enterprise · 14 días gratis.
-#InteligenciaArtificial #HospitalityTech #Cafeterias #Bistro #SIBERICA</div>
+#InteligenciaArtificial #HospitalityTech #Cafeterias #SIBERICA</div>
           <div class="actions">
             <a class="btn btn-primary" href="./imagenes_redes/05_post_mozo_ia_cafeteria.jpg" download>Descargar Imagen</a>
             <button class="btn btn-copy" onclick="copyText('copy-5', this)">Copiar Texto</button>
@@ -226,7 +244,7 @@ Incluido en Plan Pro y Enterprise · 14 días gratis.
         btn.textContent = '¡Copiado!';
         setTimeout(() => { btn.textContent = prev; }, 1600);
       } catch {
-        alert('Seleccioná y copiá el texto manualmente.');
+        // fallback no-op
       }
     }
   </script>

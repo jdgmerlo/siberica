@@ -14,11 +14,11 @@ export function PortalHomeView({ systemVersion }: PortalHomeViewProps) {
   const apps = [
     {
       index: '01',
-      title: 'Admin Restaurante & Caja',
+      title: 'Admin Restaurante, Caja & Brain',
       path: '/admin',
-      role: 'Gerencia · POS & ARCA',
+      role: 'Gerencia · POS, ARCA & Brain',
       description:
-        'Carta digital, control de stock por unidad, mesas QR, equipo, cobro dividido, facturación electrónica AFIP/ARCA y suscripción.',
+        'Carta digital, stock por unidad, Ofertas Flash en Vivo, facturación electrónica AFIP/ARCA y SIBERICA Brain (Piloto Automático Enterprise).',
       icon: Store,
       accent: 'bg-slate-100 text-[#061B36] border border-[#DCE5F0]',
     },
@@ -28,7 +28,7 @@ export function PortalHomeView({ systemVersion }: PortalHomeViewProps) {
       path: '/waiter',
       role: 'Salón · Móvil First',
       description:
-        'Control táctil de pedidos, grilla de mesas en pestaña dedicada, llamados de comensales, pedidos manuales y mostrador.',
+        'Control táctil de pedidos, mapa de mesas (incluye estado "Mirando carta"), llamados de comensales, pedidos manuales y mostrador.',
       icon: ConciergeBell,
       accent: 'bg-sky-50 text-blue-800 border border-sky-200',
     },
@@ -38,7 +38,7 @@ export function PortalHomeView({ systemVersion }: PortalHomeViewProps) {
       path: '/kitchen',
       role: 'Cocina & Barra · Comandas',
       description:
-        'Pantalla oscura de alto contraste para cocina y barra: cola de comandas con cronómetro, alertas e impresión térmica.',
+        'Pantalla oscura de alto contraste para cocina y barra: cola de comandas con cronómetro, alertas, demora dinámica e impresión térmica.',
       icon: ChefHat,
       accent: 'bg-amber-50 text-amber-800 border border-amber-200',
     },
@@ -48,7 +48,7 @@ export function PortalHomeView({ systemVersion }: PortalHomeViewProps) {
       path: '/qr',
       role: 'Comensal · Mesa',
       description:
-        'Experiencia móvil independiente por mesa con mozo IA, pago autogestionado Mercado Pago y encuesta Google Maps.',
+        'Experiencia móvil por mesa con Ofertas Flash en vivo, Mozo IA, pago autogestionado Mercado Pago y encuesta Google Maps.',
       icon: QrCode,
       accent: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
     },
@@ -58,7 +58,7 @@ export function PortalHomeView({ systemVersion }: PortalHomeViewProps) {
       path: '/go',
       role: 'Público · Sin Login · Radar GPS',
       description:
-        'Vidriera opcional de locales abiertos con horarios, ofertas activas, reserva online en 1 clic y Google Maps.',
+        'Vidriera opcional de locales abiertos con Ofertas Flash en vivo, horarios, mesas libres, reserva online en 1 clic y mapa OpenStreetMap.',
       icon: Compass,
       accent: 'bg-amber-500 text-[#061B36]',
     },

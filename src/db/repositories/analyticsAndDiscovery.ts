@@ -94,11 +94,12 @@ export async function getAdminAnalyticsSnapshot(
   const unpaidOrdersCount = validOrders.filter((o) => o.paymentStatus === 'unpaid').length;
 
   const totalTables = tenantTables.length;
+  const browsingTables = tenantTables.filter((t) => t.status === 'browsing').length;
   const occupiedTables = tenantTables.filter((t) => t.status === 'occupied').length;
   const reservedTables = tenantTables.filter((t) => t.status === 'reserved').length;
   const attentionTables = tenantTables.filter((t) => t.status === 'attention_needed').length;
   const availableTables = tenantTables.filter((t) => t.status === 'available').length;
-  const busyTables = occupiedTables + attentionTables + reservedTables;
+  const busyTables = occupiedTables + browsingTables + attentionTables + reservedTables;
   const occupancyRatePct = totalTables > 0 ? Math.round((busyTables / totalTables) * 100) : 0;
 
   const activeKitchenOrders = validOrders.filter((o) =>
@@ -992,13 +993,14 @@ export async function getExecutivePulseSnapshot(
     : tenantTables;
   const physicalTables = filteredTables.filter((t) => t.code !== 'MOSTRADOR');
   const totalTables = physicalTables.length;
+  const browsingTables = physicalTables.filter((t) => t.status === 'browsing').length;
   const occupiedTables = physicalTables.filter((t) => t.status === 'occupied').length;
   const reservedTables = physicalTables.filter((t) => t.status === 'reserved').length;
   const attentionTables = physicalTables.filter((t) => t.status === 'attention_needed').length;
   const availableTables = physicalTables.filter((t) => t.status === 'available').length;
   const occupancyRatePct =
     totalTables > 0
-      ? Math.round(((occupiedTables + reservedTables + attentionTables) / totalTables) * 100)
+      ? Math.round(((occupiedTables + browsingTables + reservedTables + attentionTables) / totalTables) * 100)
       : 0;
 
   const filteredRequests = requestedBranchId

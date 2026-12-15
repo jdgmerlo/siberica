@@ -100,6 +100,7 @@ export function createServerContainer(): ServerContainer {
     onBillingCycle: () => repo.runSubscriptionRenewalCycle(),
     onPurgeLogs: (days) => repo.purgeExpiredLogsByRetention(days),
     onReservationReminders: () => repo.runReservationRemindersSweep(),
+    onBrainSweep: () => blocksRepo.runBrainSweepForAllActiveTenants(),
   };
 
   const printer = new TcpEscPosPrinterAdapter();
@@ -292,6 +293,15 @@ export function createServerContainer(): ServerContainer {
       importMenuFromUpload: ai.importMenuFromUpload,
       generateAdminInsights: ai.generateAdminInsights,
       runAdminCopilotChat: ai.runAdminCopilotChat,
+    },
+    brain: {
+      getBrainWorkspace: blocksRepo.getBrainWorkspace,
+      updateBrainConfig: blocksRepo.updateBrainConfig,
+      updateProductDirectCost: blocksRepo.updateProductDirectCost,
+      runBrainSweepForTenant: blocksRepo.runBrainSweepForTenant,
+      revertBrainDecision: blocksRepo.revertBrainDecision,
+      approveBrainDecision: blocksRepo.approveBrainDecision,
+      dismissBrainDecision: blocksRepo.dismissBrainDecision,
     },
     realtime,
     http: defaultHttpGuards,

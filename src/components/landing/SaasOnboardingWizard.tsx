@@ -322,6 +322,21 @@ export function SaasOnboardingWizard({
                     </label>
                   </div>
 
+                  {selectedPlanObj && !isFreeSelectedPlan && (
+                    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700">
+                      <p className="font-bold text-[#061B36]">
+                        {selectedPlanObj.name} ·{' '}
+                        <span className="font-mono text-blue-800">
+                          {selectedPlanObj.limitsJson.maxBranches}{' '}
+                          {selectedPlanObj.limitsJson.maxBranches === 1 ? 'sucursal' : 'sucursales'} ·{' '}
+                          {selectedPlanObj.limitsJson.maxTables} mesas ·{' '}
+                          {selectedPlanObj.limitsJson.monthlyAiRequests} consultas IA/mes
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-600">{selectedPlanObj.tagline}</p>
+                    </div>
+                  )}
+
                   {isFreeSelectedPlan ? (
                     <div className="rounded-xl border border-blue-200 bg-sky-50/70 p-3.5 text-xs text-blue-950 space-y-1">
                       <p className="font-bold">Plan Starter Free ($0/mes) — Sin tarjeta ni vencimiento</p>

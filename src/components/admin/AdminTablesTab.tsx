@@ -971,6 +971,11 @@ export function AdminTablesTab({
                         {tbl.code}
                       </span>
                       <div className="flex items-center gap-1.5">
+                        {tbl.status === 'browsing' && (
+                          <span className="rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            Mirando carta
+                          </span>
+                        )}
                         {tbl.status === 'reserved' && (
                           <span className="rounded-md border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-800">
                             Reservada

@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Brain,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
@@ -81,6 +82,7 @@ import {
   sendEscPosOverWebSerial,
 } from '../utils/escpos.ts';
 import { AdminAiAdvisorTab } from './AdminAiAdvisorTab.tsx';
+import { AdminBrainTab } from './AdminBrainTab.tsx';
 import { AdminCashBillingTab } from './AdminCashBillingTab.tsx';
 import { AdminDeliveryCrmTab } from './AdminDeliveryCrmTab.tsx';
 import { AdminPaymentSettingsTab } from './AdminPaymentSettingsTab.tsx';
@@ -133,6 +135,7 @@ interface RestaurantAdminAppProps {
 
 type AdminTab =
   | 'ai_advisor'
+  | 'brain'
   | 'menu'
   | 'stock'
   | 'tables'
@@ -175,6 +178,7 @@ export function RestaurantAdminApp({
       }
       if (
         t === 'ai_advisor' ||
+        t === 'brain' ||
         t === 'menu' ||
         t === 'stock' ||
         t === 'tables' ||
@@ -192,6 +196,7 @@ export function RestaurantAdminApp({
     }
     return 'ai_advisor';
   });
+  const [brainRefreshSignal, setBrainRefreshSignal] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -271,6 +276,7 @@ export function RestaurantAdminApp({
   const [editProdName, setEditProdName] = useState('');
   const [editProdDesc, setEditProdDesc] = useState('');
   const [editProdPricePesos, setEditProdPricePesos] = useState('');
+  const [editProdCostPesos, setEditProdCostPesos] = useState('');
   const [editProdIngredients, setEditProdIngredients] = useState('');
   const [editProdAllergens, setEditProdAllergens] = useState('');
   const [editProdPrepMinutes, setEditProdPrepMinutes] = useState('15');
@@ -786,6 +792,17 @@ export function RestaurantAdminApp({
           }${alert.reason ? ` (${alert.reason})` : ''}.`,
         );
       }
+      if (
+        event === 'brain:updated' ||
+        event === 'table:status_changed' ||
+        event === 'order:created' ||
+        event === 'order:status_changed' ||
+        event === 'menu:updated' ||
+        event === 'flash_offers:updated' ||
+        event === 'tenant:updated'
+      ) {
+        setBrainRefreshSignal((n) => n + 1);
+      }
       void loadWorkspace();
     },
   });
@@ -1077,6 +1094,9 @@ export function RestaurantAdminApp({
     setEditProdName(prod.name);
     setEditProdDesc(prod.description || '');
     setEditProdPricePesos(String(Math.round(prod.priceCents / 100)));
+    setEditProdCostPesos(
+      prod.costCents && prod.costCents > 0 ? String(Math.round(prod.costCents / 100)) : '',
+    );
     setEditProdIngredients((prod.ingredientsJson || []).join(', '));
     setEditProdAllergens((prod.allergensJson || []).join(', '));
     setEditProdPrepMinutes(String(prod.prepMinutes || 15));
@@ -1102,6 +1122,7 @@ export function RestaurantAdminApp({
           name: editProdName.trim(),
           description: editProdDesc.trim(),
           pricePesos: Number(editProdPricePesos),
+          costPesos: editProdCostPesos.trim() !== '' ? Number(editProdCostPesos) : undefined,
           ingredients: editProdIngredients
             .split(',')
             .map((s) => s.trim())
@@ -2188,6 +2209,17 @@ export function RestaurantAdminApp({
       ],
     },
     {
+      title: 'Piloto Automático',
+      items: [
+        {
+          id: 'brain',
+          label: 'SIBERICA Brain',
+          icon: Brain,
+          locked: isBlocked || Boolean(features && !features.sibericaBrain),
+        },
+      ],
+    },
+    {
       title: 'Cuenta & Sistema',
       items: [
         { id: 'staff', label: 'Equipo & Accesos', icon: Users, locked: isBlocked },
@@ -3074,6 +3106,30 @@ export function RestaurantAdminApp({
             />
           ))}
 
+        {/* TAB: SIBERICA BRAIN (PILOTO AUTOMÁTICO ENTERPRISE) */}
+        {activeTab === 'brain' &&
+          (isBlocked ? (
+            renderPlanUpgradeCard(
+              'SIBERICA Brain',
+              'Enterprise',
+              'Regularizá tu suscripción para operar SIBERICA Brain y sus reglas autónomas de salón, KDS, márgenes y Ofertas Flash anti-merma.',
+            )
+          ) : (
+            <AdminBrainTab
+              tenantId={activeMembership.tenantId}
+              authToken={authToken}
+              enterpriseEnabled={Boolean(features?.sibericaBrain)}
+              refreshSignal={brainRefreshSignal}
+              onUpgradeEnterprise={() => {
+                setCheckoutPlanCode('Enterprise');
+                setActiveTab('subscription');
+              }}
+              onWorkspaceSynced={loadWorkspace}
+              onFeedback={(msg) => setFeedbackMsg(msg || null)}
+              onError={(msg) => setErrorMsg(msg || null)}
+            />
+          ))}
+
         {/* TAB 3D: OFERTAS FLASH, DELIVERY PROPIO, PROMOCIONES, HAPPY HOUR & EMAILS */}
         {activeTab === 'delivery_crm' &&
           (isBlocked ||
@@ -3206,6 +3262,7 @@ export function RestaurantAdminApp({
         editProdStation={editProdStation}
         editProdName={editProdName}
         editProdPricePesos={editProdPricePesos}
+        editProdCostPesos={editProdCostPesos}
         editProdDesc={editProdDesc}
         editProdIngredients={editProdIngredients}
         editProdAllergens={editProdAllergens}
@@ -3219,6 +3276,7 @@ export function RestaurantAdminApp({
         onSetStation={setEditProdStation}
         onSetName={setEditProdName}
         onSetPricePesos={setEditProdPricePesos}
+        onSetCostPesos={setEditProdCostPesos}
         onSetDesc={setEditProdDesc}
         onSetIngredients={setEditProdIngredients}
         onSetAllergens={setEditProdAllergens}

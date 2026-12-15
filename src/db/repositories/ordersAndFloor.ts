@@ -28,6 +28,11 @@ import {
   listActivePublicFlashOffersForTenant,
 } from './flashOffers.ts';
 import {
+  evaluateKdsShieldForTenant,
+  onQrSessionOpenedForBrain,
+  onTableActivityConfirmedForBrain,
+} from './sibericaBrain.ts';
+import {
   ALLOWED_ORDER_TRANSITIONS,
   PlanRestrictionError,
   ROLE_ALLOWED_TARGET_STATUS,
@@ -183,6 +188,8 @@ export async function transitionOrderStatus(
         details: `Anulación antifraude pedido #${updated.id} (Mesa ${updated.tableCode}, estado previo ${currentStatus}, $${Math.round(updated.totalCents / 100)})${cancelAuth.viaSupervisorPin ? ` · Autorizado por supervisor ${cancelAuth.authorizedBy}` : ''}${cancelAuth.reason ? ` · Motivo: ${cancelAuth.reason}` : ''}.`,
       });
     }
+
+    await evaluateKdsShieldForTenant(actor.tenantId);
 
     return updated;
   } catch (error) {
@@ -862,6 +869,15 @@ export async function createTableRequest(
         : `Mesa ${session.tableCode} pidió la cuenta.`,
   });
 
+  await onTableActivityConfirmedForBrain({
+    tenantId: session.tenantId,
+    tableId: session.tableId,
+    tableCode: session.tableCode,
+    previousStatus: currentTable.status as TableStatus,
+    nextStatus: 'attention_needed',
+    triggerLabel: type === 'call_waiter' ? 'llamado al mozo por QR' : 'solicitud de cuenta por QR',
+  });
+
   return { request: created, table: updatedTable, deduplicated: false };
 }
 
@@ -1102,12 +1118,22 @@ export async function openOrResumeQRSession(qrToken: string) {
           transferBankName: '',
         };
 
+    const brainFloor = await onQrSessionOpenedForBrain({
+      tenantId: tenant.id,
+      tableId: table.id,
+      tableCode: table.code,
+      currentStatus: table.status as TableStatus,
+    });
+    const effectiveTable = brainFloor.statusChanged
+      ? { ...table, status: brainFloor.tableStatus }
+      : table;
+
     return {
       session,
       tenant: maskedTenant,
       branch,
       room,
-      table,
+      table: effectiveTable,
       categories: tenantCategories,
       products: tenantProducts,
       orders: tableOrders,
@@ -1490,6 +1516,16 @@ export async function createOrderFromQR(
       details: `Pedido #${created.id} creado desde QR (${authoritativeItems.length} ítems).`,
     });
 
+    await onTableActivityConfirmedForBrain({
+      tenantId: session.tenantId,
+      tableId: session.tableId,
+      tableCode: session.tableCode,
+      previousStatus: currentTable.status as TableStatus,
+      nextStatus: 'occupied',
+      triggerLabel: `pedido QR #${created.id}`,
+    });
+    await evaluateKdsShieldForTenant(session.tenantId);
+
     return { order: created, table: updatedTable, deduplicated: false };
   } catch (error) {
     if (error instanceof TableReservedError || error instanceof PlanRestrictionError) {
@@ -1746,10 +1782,10 @@ export async function createManualOrder(
   }
 
   let updatedTable = targetTable;
-  if (!isCounter && targetTable.status === 'available') {
+  if (!isCounter && (targetTable.status === 'available' || targetTable.status === 'browsing')) {
     const [u] = await db
       .update(tables)
-      .set({ status: 'occupied' })
+      .set({ status: 'occupied', browsingStartedAt: null })
       .where(and(eq(tables.id, targetTable.id), eq(tables.tenantId, actor.tenantId)))
       .returning();
     if (u) updatedTable = u;
@@ -1765,6 +1801,18 @@ export async function createManualOrder(
     entityId: String(createdOrder.id),
     details: `Pedido manual #${createdOrder.id} (${targetTable.code === 'MOSTRADOR' ? 'Mostrador / Take-away' : `Mesa ${targetTable.code}`}, ${initialStatus}): $${Math.round(finalTotalCents / 100)}${promoResult.appliedLabel ? ` (Promo ${promoResult.appliedLabel})` : ''}.`,
   });
+
+  if (!isCounter) {
+    await onTableActivityConfirmedForBrain({
+      tenantId: actor.tenantId,
+      tableId: targetTable.id,
+      tableCode: targetTable.code,
+      previousStatus: targetTable.status as TableStatus,
+      nextStatus: 'occupied',
+      triggerLabel: `pedido manual #${createdOrder.id}`,
+    });
+  }
+  await evaluateKdsShieldForTenant(actor.tenantId);
 
   return { order: createdOrder, table: updatedTable, deduplicated: false };
 }

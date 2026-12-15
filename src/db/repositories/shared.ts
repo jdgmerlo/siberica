@@ -43,7 +43,7 @@ export type OrderStatus =
   | 'Cancelled';
 
 export type StaffRole = 'restaurant_admin' | 'waiter' | 'kitchen';
-export type TableStatus = 'available' | 'occupied' | 'attention_needed' | 'reserved';
+export type TableStatus = 'available' | 'browsing' | 'occupied' | 'attention_needed' | 'reserved';
 export type ReservationStatus = 'confirmed' | 'seated' | 'cancelled' | 'completed';
 export type TableRequestType = 'call_waiter' | 'request_bill';
 export type TenantPlan = 'Starter' | 'Pro' | 'Enterprise' | string;

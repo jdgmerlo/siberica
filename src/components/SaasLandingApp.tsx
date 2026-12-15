@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BrainCircuit,
   Calculator,
   Check,
   ChefHat,
@@ -8,6 +9,7 @@ import {
   Play,
   QrCode,
   Send,
+  Smartphone,
   Star,
   TrendingUp,
   Truck,
@@ -264,7 +266,7 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                   Llená tus mesas los días flojos, frená la merma y protegé tus 5★ en Google.
                 </h1>
                 <p className="max-w-xl text-base leading-relaxed text-slate-300">
-                  Arrancá hoy con <strong className="text-white">Carta QR gratis ($0/mes, sin tarjeta)</strong> y presencia opcional en <strong className="text-sky-300">SIBERICA Go</strong>. Cuando quieras escalar a Pro o Enterprise, sumá Ofertas Flash en vivo con cuenta regresiva y cupo anti-merma, Mozo IA, stock por unidad y AFIP/ARCA.
+                  Arrancá hoy con <strong className="text-white">Carta QR gratis ($0/mes, sin tarjeta)</strong> en <strong className="text-sky-300">SIBERICA Go</strong>. Escala a <strong className="text-white">Pro</strong> con Ofertas Flash en vivo, Mozo IA, KDS, stock y ARCA, o elegí <strong className="text-sky-300">Enterprise</strong> con <strong className="text-white">SIBERICA Brain (piloto automático)</strong> y Pulso Móvil (<code className="font-mono text-sky-300">/pulso</code>).
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -321,27 +323,27 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
             {/* FULL-WIDTH PROOF STRIP */}
             <dl className="grid grid-cols-2 gap-6 border-t border-white/10 pt-6 text-xs sm:grid-cols-4">
               <div>
-                <dt className="text-slate-400">Plan QR de entrada</dt>
+                <dt className="text-slate-400">Starter Free · Entrada</dt>
                 <dd className="mt-1 font-mono text-lg font-extrabold text-white tabular-nums">
                   $0 / mes · Sin tarjeta
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-400">Impacto en salón</dt>
+                <dt className="text-slate-400">Demanda B2C · Pro &amp; Ent.</dt>
                 <dd className="mt-1 font-mono text-lg font-extrabold text-sky-400">
-                  +8% ticket con Mozo IA
+                  Ofertas Flash + Mozo IA
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-400">Demanda B2C conectada</dt>
+                <dt className="text-slate-400">Piloto Automático · Enterprise</dt>
                 <dd className="mt-1 font-mono text-lg font-extrabold text-white">
-                  Ofertas Flash en vivo
+                  SIBERICA Brain + /pulso
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-400">Stock &amp; Fiscal</dt>
+                <dt className="text-slate-400">Stock &amp; Fiscal ARCA</dt>
                 <dd className="mt-1 font-mono text-lg font-extrabold text-white">
-                  Stock simple + ARCA A·B·C
+                  Stock simple + Factura A·B·C
                 </dd>
               </div>
             </dl>
@@ -427,13 +429,13 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
               </p>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2 lg:grid-cols-4">
               {[
                 {
                   num: '01.',
                   icon: Zap,
                   title: 'Ofertas Flash en Vivo + Mesas Libres Ahora',
-                  desc: 'Publicá promos relámpago con reloj y cupo limitado anti-merma en SIBERICA Go, Carta QR y Tienda Online, o dispará Flash Happy Hour automático por baja ocupación.',
+                  desc: 'Publicá promos relámpago con reloj y cupo limitado anti-merma en SIBERICA Go, Carta QR y Tienda Online, o dispará Flash Happy Hour automático por baja ocupación (Pro y Enterprise).',
                 },
                 {
                   num: '02.',
@@ -465,13 +467,34 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                   title: 'Delivery Propio (/pedir) + Promos & WhatsApp $0',
                   desc: 'Eliminá el 25% de comisión con tu tienda directa /pedir, cupones, Happy Hour y botones WhatsApp gratis ($0 sin API paga).',
                 },
+                {
+                  num: '07.',
+                  icon: BrainCircuit,
+                  title: 'SIBERICA Brain (Enterprise · Piloto Automático)',
+                  desc: '4 pilares autónomos: mesas QR "Mirando carta" con auto-liberación, Escudo Anti-Colapso KDS, Escudo de Márgenes + Flash Anti-Merma y Bitácora con Deshacer en 1 clic.',
+                  highlight: true,
+                },
+                {
+                  num: '08.',
+                  icon: Smartphone,
+                  title: 'Pulso Móvil (/pulso) + Resumen WhatsApp (Enterprise)',
+                  desc: 'App instalable en el celular del dueño con ventas vs. semana pasada, plata real en caja, alertas antifraude y reporte nocturno automático.',
+                  highlight: true,
+                },
               ].map((cap) => {
                 const Icon = cap.icon;
                 return (
-                  <div key={cap.num} className="space-y-2 border-t border-slate-100 pt-4">
+                  <div
+                    key={cap.num}
+                    className={`space-y-2 border-t pt-4 ${
+                      cap.highlight ? 'border-blue-600' : 'border-slate-100'
+                    }`}
+                  >
                     <div className="flex items-center justify-between text-xs font-bold text-blue-700">
-                      <span className="font-mono">{cap.num}</span>
-                      <Icon className="h-4 w-4 text-slate-400" />
+                      <span className="font-mono">
+                        {cap.num} {cap.highlight ? '· ENTERPRISE' : ''}
+                      </span>
+                      <Icon className={`h-4 w-4 ${cap.highlight ? 'text-blue-700' : 'text-slate-400'}`} />
                     </div>
                     <h4 className="font-display text-base font-bold text-[#061B36]">
                       {cap.title}
@@ -480,6 +503,66 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* ENTERPRISE SPOTLIGHT: SIBERICA BRAIN */}
+          <div className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border border-[#0C284D] bg-[#061B36] text-white lg:grid-cols-12">
+            <div className="p-6 sm:p-8 space-y-4 lg:col-span-7">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-sky-400">
+                <BrainCircuit className="h-4 w-4" />
+                <span>Exclusivo Plan Enterprise · Piloto Automático Operativo</span>
+              </div>
+              <h3 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                SIBERICA Brain: el restaurante se autorregula solo
+              </h3>
+              <p className="text-sm leading-relaxed text-slate-300">
+                Activalo en Modo Sugerencia o Piloto Automático desde su sección dedicada en Admin. Cada acción queda registrada en la Bitácora con botón para aprobar, pausar o deshacer en 1 clic.
+              </p>
+              <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 text-xs">
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                  <p className="font-bold text-sky-300">01 · Salón + QR Inteligente</p>
+                  <p className="mt-1 text-slate-300">
+                    Escaneo marca &quot;Mirando carta&quot;, confirma al pedir y auto-libera la mesa por timeout sin consumo.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                  <p className="font-bold text-sky-300">02 · Escudo Anti-Colapso KDS</p>
+                  <p className="mt-1 text-slate-300">
+                    Ajusta la demora estimada en Carta QR y Tienda Online cuando sube la cola de comandas en cocina.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                  <p className="font-bold text-sky-300">03 · Escudo Márgenes + Flash Anti-Merma</p>
+                  <p className="mt-1 text-slate-300">
+                    Detecta suba de costos de insumos y lanza Ofertas Flash autónomas cuidando tu margen mínimo protegido.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                  <p className="font-bold text-sky-300">04 · Bitácora Auditable 1-Clic</p>
+                  <p className="mt-1 text-slate-300">
+                    Panel transparente con cada decisión, motivo real y reversión o pausa inmediata por pilar.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => selectPlanAndScroll('Enterprise')}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-sky-500 px-5 text-xs font-extrabold text-[#061B36] transition-colors hover:bg-sky-400"
+                >
+                  Probar Enterprise con SIBERICA Brain (14 días gratis)
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="h-full min-h-[260px] bg-[#0C284D] lg:col-span-5">
+              <img
+                src="/src/assets/images/siberica_brain_promo_1797360612972.jpg"
+                alt="Salón gastronómico administrado automáticamente con SIBERICA Brain Enterprise"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
             </div>
           </div>
         </section>
@@ -641,6 +724,61 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                                 : 'Sin módulo IA'}
                           </div>
                         </div>
+
+                        {(plan.featuresJson.sibericaBrain ||
+                          plan.featuresJson.executivePulse ||
+                          plan.featuresJson.multiBranch ||
+                          plan.featuresJson.flashOffers ||
+                          isFreePlan) && (
+                          <div
+                            className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                              plan.isFeatured
+                                ? 'border-sky-400/30 bg-white/5 text-slate-100'
+                                : plan.featuresJson.sibericaBrain
+                                  ? 'border-[#061B36] bg-[#061B36] text-white'
+                                  : 'border-blue-200 bg-white text-[#061B36]'
+                            }`}
+                          >
+                            <p
+                              className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                                plan.isFeatured || plan.featuresJson.sibericaBrain
+                                  ? 'text-sky-300'
+                                  : 'text-blue-800'
+                              }`}
+                            >
+                              {plan.featuresJson.sibericaBrain
+                                ? 'Exclusivo de este plan'
+                                : isFreePlan
+                                  ? 'Qué incluye gratis'
+                                  : 'Qué suma sobre Starter'}
+                            </p>
+                            {isFreePlan ? (
+                              <p className="leading-relaxed text-slate-700">
+                                Carta QR sin vencimiento · Presencia en SIBERICA Go (/go) · Caché local offline · Auditoría antifraude.
+                              </p>
+                            ) : plan.featuresJson.sibericaBrain ? (
+                              <ul className="space-y-1 text-slate-100">
+                                <li>
+                                  <strong className="text-sky-300">SIBERICA Brain:</strong> Piloto automático 4 pilares (QR Mirando carta, Escudo KDS, Márgenes + Flash anti-merma, Bitácora 1-clic).
+                                </li>
+                                {plan.featuresJson.executivePulse && (
+                                  <li>
+                                    <strong className="text-sky-300">Pulso Móvil (/pulso):</strong> Tablero dueño + Resumen nocturno WhatsApp.
+                                  </li>
+                                )}
+                                {plan.featuresJson.multiBranch && (
+                                  <li>
+                                    <strong className="text-sky-300">Multi-Sucursal:</strong> Hasta {plan.limitsJson.maxBranches} sedes bajo una cuenta + todo Pro.
+                                  </li>
+                                )}
+                              </ul>
+                            ) : (
+                              <p className="leading-relaxed text-slate-200">
+                                Todo Starter Free + <strong className="text-white">Ofertas Flash en Vivo</strong>, Salón &amp; Mozos, Cocina KDS, ARCA A·B·C + NC, Checkout QR MP, Stock simple, Delivery 0%, Reservas + Escudo Maps y Mozo IA.
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         <div className="space-y-3 pt-2 text-xs">
                           {(

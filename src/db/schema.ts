@@ -186,6 +186,7 @@ export interface PlanFeaturesJson {
   combosBuilder: boolean;
   discoveryFeed: boolean;
   executivePulse: boolean;
+  sibericaBrain: boolean;
 }
 
 export interface TenantThemePaletteJson {
@@ -273,6 +274,7 @@ export const DEFAULT_PLAN_FEATURES_JSON: PlanFeaturesJson = {
   combosBuilder: true,
   discoveryFeed: true,
   executivePulse: false,
+  sibericaBrain: false,
 };
 
 export interface InvoicePaymentPartJson {
@@ -437,6 +439,7 @@ export const tables = pgTable(
     qrToken: text('qr_token').notNull().unique(),
     status: text('status').notNull().default('available'),
     mergedIntoTableId: integer('merged_into_table_id'),
+    browsingStartedAt: timestamp('browsing_started_at'),
     sessionStartedAt: timestamp('session_started_at').defaultNow().notNull(),
   },
   (tbl) => [uniqueIndex('tables_tenant_code_idx').on(tbl.tenantId, tbl.code)],
@@ -468,6 +471,7 @@ export const products = pgTable(
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
     priceCents: integer('price_cents').notNull(),
+    costCents: integer('cost_cents').notNull().default(0),
     imageUrl: text('image_url').notNull().default(''),
     barcode: text('barcode').notNull().default(''),
     isCombo: boolean('is_combo').notNull().default(false),
@@ -1371,6 +1375,66 @@ export const dinerSavedItems = pgTable(
   (s) => [
     index('diner_saved_user_created_idx').on(s.dinerUserId, s.createdAt),
     index('diner_saved_user_branch_prod_idx').on(s.dinerUserId, s.branchId, s.productId),
+  ],
+);
+
+export const brainConfigs = pgTable('brain_configs', {
+  id: serial('id').primaryKey(),
+  tenantId: integer('tenant_id')
+    .references(() => tenants.id, { onDelete: 'cascade' })
+    .notNull()
+    .unique(),
+  enabled: boolean('enabled').notNull().default(false),
+  autonomyMode: text('autonomy_mode').notNull().default('autopilot'),
+  qrAutoOccupancyEnabled: boolean('qr_auto_occupancy_enabled').notNull().default(true),
+  qrBrowsingTimeoutMinutes: integer('qr_browsing_timeout_minutes').notNull().default(12),
+  qrAutoReleasePaidMinutes: integer('qr_auto_release_paid_minutes').notNull().default(10),
+  kdsShieldEnabled: boolean('kds_shield_enabled').notNull().default(true),
+  kdsWarningThresholdOrders: integer('kds_warning_threshold_orders').notNull().default(8),
+  kdsCriticalThresholdOrders: integer('kds_critical_threshold_orders').notNull().default(15),
+  kdsWarningExtraMinutes: integer('kds_warning_extra_minutes').notNull().default(20),
+  kdsPauseDeliveryOnCritical: boolean('kds_pause_delivery_on_critical').notNull().default(false),
+  kdsCurrentLoadCount: integer('kds_current_load_count').notNull().default(0),
+  kdsShieldLevel: text('kds_shield_level').notNull().default('normal'),
+  kdsAppliedExtraMinutes: integer('kds_applied_extra_minutes').notNull().default(0),
+  kdsAutoPausedDelivery: boolean('kds_auto_paused_delivery').notNull().default(false),
+  marginShieldEnabled: boolean('margin_shield_enabled').notNull().default(true),
+  minTargetMarginPct: integer('min_target_margin_pct').notNull().default(35),
+  marginAutoAdjustPrices: boolean('margin_auto_adjust_prices').notNull().default(false),
+  priceRoundingStepPesos: integer('price_rounding_step_pesos').notNull().default(100),
+  autoFlashAntiWasteEnabled: boolean('auto_flash_anti_waste_enabled').notNull().default(true),
+  autoFlashOccupancyMaxPct: integer('auto_flash_occupancy_max_pct').notNull().default(35),
+  autoFlashMinProtectedMarginPct: integer('auto_flash_min_protected_margin_pct').notNull().default(20),
+  autoFlashDurationMinutes: integer('auto_flash_duration_minutes').notNull().default(60),
+  autoFlashMaxDiscountPct: integer('auto_flash_max_discount_pct').notNull().default(40),
+  lastEvaluatedAt: timestamp('last_evaluated_at'),
+  updatedByEmail: text('updated_by_email').notNull().default(''),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const brainDecisions = pgTable(
+  'brain_decisions',
+  {
+    id: serial('id').primaryKey(),
+    tenantId: integer('tenant_id')
+      .references(() => tenants.id, { onDelete: 'cascade' })
+      .notNull(),
+    pillar: text('pillar').notNull(),
+    actionType: text('action_type').notNull(),
+    title: text('title').notNull(),
+    reason: text('reason').notNull(),
+    status: text('status').notNull().default('executed'),
+    entityType: text('entity_type').notNull().default(''),
+    entityId: text('entity_id').notNull().default(''),
+    impactLabel: text('impact_label').notNull().default(''),
+    undoPayloadJson: jsonb('undo_payload_json').$type<Record<string, unknown> | null>().default(null),
+    revertedByEmail: text('reverted_by_email').notNull().default(''),
+    revertedAt: timestamp('reverted_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (b) => [
+    index('brain_decisions_tenant_created_idx').on(b.tenantId, b.createdAt),
+    index('brain_decisions_tenant_pillar_status_idx').on(b.tenantId, b.pillar, b.status),
   ],
 );
 

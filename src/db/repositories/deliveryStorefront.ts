@@ -37,6 +37,7 @@ import {
   applyAndClaimFlashOffersForOrder,
   listActivePublicFlashOffersForTenant,
 } from './flashOffers.ts';
+import { evaluateKdsShieldForTenant } from './sibericaBrain.ts';
 
 async function ensureChannelTableAndSession(
   tenantId: number,
@@ -472,6 +473,8 @@ export async function createPublicDeliveryOrder(
       eventType: 'delivery_order_received',
     });
   }
+
+  await evaluateKdsShieldForTenant(tenant.id);
 
   return {
     order: created,

@@ -65,142 +65,48 @@
       align-items: center;
       gap: 20px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .brand { display: flex; align-items: center; gap: 14px; }
     .logo-badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 20px;
-      letter-spacing: -0.04em;
+      width: 48px; height: 48px; border-radius: 12px;
+      background: #ffffff; padding: 4px; overflow: hidden;
+      display: grid; place-items: center;
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 24px;
-      letter-spacing: -0.02em;
-    }
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 13px;
-      color: #E0F2FE;
-    }
-    .header-meta {
-      text-align: right;
-      font-size: 12.5px;
-      color: #E0F2FE;
-    }
-    .content {
-      padding: 36px 42px 38px;
-      font-size: 14.5px;
-    }
+    .brand h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 13px; color: #E0F2FE; }
+    .header-meta { text-align: right; font-size: 12.5px; color: #E0F2FE; }
+    .content { padding: 34px 42px 36px; font-size: 14.5px; }
     [contenteditable="true"] {
-      outline: none;
-      border-bottom: 1px dashed #94a3b8;
-      padding: 0 3px;
-      border-radius: 3px;
+      outline: none; border-bottom: 1px dashed #94a3b8; padding: 0 3px; border-radius: 3px;
     }
-    [contenteditable="true"]:focus {
-      background: #fef9c3;
-      border-bottom-color: var(--emerald);
-    }
+    [contenteditable="true"]:focus { background: #fef9c3; border-bottom-color: var(--emerald); }
     .meta-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 22px;
-      color: var(--muted);
-      font-size: 13.5px;
-      flex-wrap: wrap;
-      gap: 8px;
+      display: flex; justify-content: space-between; margin-bottom: 20px;
+      color: var(--muted); font-size: 13.5px; flex-wrap: wrap; gap: 8px;
     }
     .subject {
-      background: var(--emerald-soft);
-      border-left: 4px solid var(--emerald);
-      padding: 11px 16px;
-      border-radius: 0 8px 8px 0;
-      font-weight: 700;
-      color: var(--emerald-dark);
-      margin-bottom: 20px;
+      background: var(--emerald-soft); border-left: 4px solid var(--emerald);
+      padding: 11px 16px; border-radius: 0 8px 8px 0;
+      font-weight: 700; color: var(--emerald-dark); margin-bottom: 18px;
     }
-    .pillars {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin: 20px 0 22px;
-    }
+    .pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0 20px; }
     .pillar {
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 13px 15px;
-      background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 13px 15px; background: #f8fafc;
     }
-    .pillar strong {
-      display: block;
-      color: var(--emerald-dark);
-      font-size: 13.5px;
-      margin-bottom: 4px;
-    }
-    .pillar span {
-      font-size: 12.8px;
-      color: var(--muted);
-    }
-    .plans-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 18px 0 22px;
-      font-size: 13px;
-    }
-    .plans-table th {
-      background: #061B36;
-      color: #fff;
-      text-align: left;
-      padding: 10px 12px;
-    }
-    .plans-table td {
-      border-bottom: 1px solid #e2e8f0;
-      padding: 9px 12px;
-      vertical-align: top;
-    }
-    .plans-table tr:nth-child(even) td {
-      background: #f8fafc;
-    }
+    .pillar strong { display: block; color: var(--emerald-dark); font-size: 13.5px; margin-bottom: 4px; }
+    .pillar span { font-size: 12.8px; color: var(--muted); }
+    .plans-table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 13px; }
+    .plans-table th { background: #061B36; color: #fff; text-align: left; padding: 10px 12px; }
+    .plans-table td { border-bottom: 1px solid #e2e8f0; padding: 9px 12px; vertical-align: top; }
+    .plans-table tr:nth-child(even) td { background: #f8fafc; }
     .cta-box {
-      background: #061B36;
-      color: #fff;
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin: 22px 0 26px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
+      background: #061B36; color: #fff; border-radius: 12px; padding: 16px 20px; margin: 20px 0 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
     }
-    .cta-box strong {
-      font-size: 15px;
-      color: #38BDF8;
-      display: block;
-    }
-    .cta-box span {
-      font-size: 13px;
-      color: #cbd5e1;
-    }
+    .cta-box strong { font-size: 15px; color: #38BDF8; display: block; }
+    .cta-box span { font-size: 13px; color: #cbd5e1; }
     .signature {
-      margin-top: 26px;
-      padding-top: 18px;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      font-size: 13.5px;
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13.5px;
     }
     @media print {
       body { background: #fff; padding: 0; }
@@ -223,7 +129,7 @@
   <article class="page">
     <header class="header">
       <div class="brand">
-        <div class="logo-badge" style="background:#ffffff;padding:4px;overflow:hidden;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></div>
+        <div class="logo-badge"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></div>
         <div>
           <h1>SIBERICA</h1>
           <p>Plataforma Gastronómica Integral · Argentina</p>
@@ -238,43 +144,43 @@
     <main class="content">
       <div class="meta-row">
         <div><strong>Para:</strong> <span contenteditable="true">Sr./Sra. Titular o Encargado/a — Nombre del Restaurante</span></div>
-        <div><strong>Fecha:</strong> <span contenteditable="true">Buenos Aires, 01 de diciembre de 2026</span></div>
+        <div><strong>Fecha:</strong> <span contenteditable="true">Buenos Aires, 15 de diciembre de 2026</span></div>
       </div>
 
       <div class="subject">
-        Asunto: Propuesta de modernización integral para tu local — Carta QR, Salón, Cocina, ARCA y Delivery propio sin comisiones
+        Asunto: Modernizá tu local — Carta QR, Ofertas Flash, Cocina KDS, ARCA, Delivery 0% y SIBERICA Brain
       </div>
 
       <p>Estimado/a <strong contenteditable="true">Nombre del Responsable</strong>:</p>
 
       <p>
-        Nos dirigimos a ustedes para presentarles <strong>SIBERICA</strong>, la plataforma SaaS argentina diseñada específicamente para bares, cafés, restaurantes y cadenas gastronómicas que buscan ordenar su operación diaria, acelerar la rotación de mesas y dejar de pagar múltiples abonos separados o comisiones abusivas por delivery.
+        Nos dirigimos a ustedes para presentarles <strong>SIBERICA</strong>, la plataforma SaaS argentina diseñada específicamente para bares, cafés, restaurantes y cadenas gastronómicas que buscan acelerar la rotación de mesas, vender más en horas flojas y eliminar múltiples abonos o comisiones del 30% en delivery.
       </p>
 
       <p>
-        A diferencia de los sistemas tradicionales que obligan a contratar por separado la carta digital, la gestión de salón, la facturación electrónica y la tienda online, <strong>SIBERICA unifica toda la operación en una sola plataforma web</strong> utilizable desde cualquier celular, tablet o computadora que ya tengas en el local:
+        <strong>SIBERICA unifica 27 módulos en una sola plataforma web y app instalable</strong> utilizable desde cualquier celular, tablet o computadora que ya tengas en el local:
       </p>
 
       <section class="pillars">
         <div class="pillar">
-          <strong>1. Carta QR + Mozo IA &amp; Pago Dividido</strong>
-          <span>Carta interactiva sin descargar apps. En Pro suma Mozo IA (+8% ticket promedio), Checkout QR con Mercado Pago dividido y Agotado Automático sincronizado con stock.</span>
+          <strong>1. Carta QR + Ofertas Flash en Vivo + Mozo IA</strong>
+          <span>Carta sin descargar apps. En Pro/Enterprise suma <strong>Ofertas Flash</strong> con reloj y cupos anti-merma, Mozo IA (+8% ticket), Checkout QR Mercado Pago dividido y Agotado Automático.</span>
         </div>
         <div class="pillar">
-          <strong>2. Salón, App Mozos y Cocina KDS en Vivo</strong>
-          <span>Comandas en tiempo real sin papeles perdidos: App móvil para mozos con PIN antifraude, monitor de cocina y barra por estación, traspaso y unión de mesas.</span>
+          <strong>2. Salón, App Mozos, Cocina KDS y ARCA A/B/C</strong>
+          <span>Comandas en tiempo real por sector (Cocina/Barra), impresión térmica 58/80mm, caja por turno, Factura A/B/C + Notas de Crédito (CbtesAsoc) ante ARCA y Libro IVA .zip.</span>
         </div>
         <div class="pillar">
-          <strong>3. Caja, Facturación ARCA y Notas de Crédito</strong>
-          <span>Apertura y arqueo por denominación, Factura Electrónica A/B/C con CAE real ante ARCA, Notas de Crédito asociadas (CbtesAsoc), Libro IVA .zip y descuento automático de stock por unidad.</span>
+          <strong>3. SIBERICA Go (/go) + Delivery 0% + Escudo Maps</strong>
+          <span>Vidriera GPS con mesas libres y Ofertas Flash (reserva en 1 clic), Tienda Delivery 0% comisión (/pedir), WhatsApp gratis $0 (wa.me) y encuesta 1–5★ protectora de Google Maps.</span>
         </div>
         <div class="pillar">
-          <strong>4. ¡Quiero Comer! + Flash Happy Hour + Delivery 0%</strong>
-          <span>Radar GPS en vivo con mesas libres, Flash Happy Hour automático cuando baja la ocupación (reserva en 1 clic), Tienda Delivery 0% comisión y Escudo de reseñas Google Maps.</span>
+          <strong>4. SIBERICA Brain + Pulso Móvil (/pulso) (Enterprise)</strong>
+          <span>Piloto Automático de 4 pilares (QR "Mirando carta" + auto-liberación, Escudo Anti-Colapso KDS, Escudo Márgenes + Flash Anti-Merma y Bitácora 1-clic) + tablero dueño en el celular.</span>
         </div>
       </section>
 
-      <p><strong>Planes vigentes en pesos argentinos (empezá gratis o probá Pro 14 días sin cargo):</strong></p>
+      <p><strong>Planes vigentes en pesos argentinos (empezá gratis o probá Pro / Enterprise 14 días sin cargo):</strong></p>
 
       <table class="plans-table">
         <thead>
@@ -282,7 +188,7 @@
             <th>Plan</th>
             <th>Abono Mensual</th>
             <th>Plan Anual (2 meses bonificados)</th>
-            <th>Ideal para</th>
+            <th>Qué incluye</th>
           </tr>
         </thead>
         <tbody>
@@ -290,27 +196,27 @@
             <td><strong>Starter Free</strong></td>
             <td><strong>$0 / mes</strong><br><small style="color:#0066E6;font-weight:700;">Gratis para siempre · Sin tarjeta</small></td>
             <td>$0 / año</td>
-            <td>Cafés al paso y bares chicos · Carta QR (5 mesas, 15 platos, badge discreto SIBERICA), KPIs en vivo, caché local, auditoría antifraude y presencia opcional en <em>¡Quiero Comer!</em>.</td>
+            <td>Cafés al paso y bares chicos · 4 módulos base: Carta QR (5 mesas, 15 platos, badge discreto SIBERICA), KPIs en vivo, caché offline, auditoría antifraude y presencia opcional en <em>SIBERICA Go (/go)</em>.</td>
           </tr>
           <tr>
             <td><strong>Pro <em>(Más elegido)</em></strong></td>
             <td><strong>$54.900 / mes</strong></td>
             <td>$549.000 / año</td>
-            <td>Restaurantes y bistrós · Hasta 40 mesas, 200 platos, Salón, Mozos, Cocina KDS, ARCA A/B/C + NC, Mercado Pago QR, Stock simple + Agotado Automático, Reservas + Escudo Google Maps, Flash Happy Hour, Delivery 0% y Mozo IA.</td>
+            <td>Restaurantes y bistrós · 24 módulos: Hasta 40 mesas, 200 platos, <strong>Ofertas Flash en Vivo</strong>, Salón, Mozos, Cocina KDS, ARCA A/B/C + NC, Mercado Pago QR, Stock simple + Agotado Automático, Reservas + Google Maps, Delivery 0% y Mozo IA.</td>
           </tr>
           <tr>
             <td><strong>Enterprise</strong></td>
             <td><strong>$114.900 / mes</strong></td>
             <td>$1.149.000 / año</td>
-            <td>Cadenas y franquicias · Hasta 25 sucursales, 300 mesas, 2.000 platos, 100 usuarios y 15.000 consultas IA/mes con cajas y salones por sede.</td>
+            <td>Piloto automático y grupos multi-sede · Los <strong>27 módulos</strong>: Todo Pro + <strong>SIBERICA Brain</strong> (4 pilares autónomos con Bitácora 1-clic), <strong>Pulso Móvil (/pulso)</strong> + WhatsApp nocturno y hasta 25 sucursales / 300 mesas / 2.000 platos / 15.000 IA.</td>
           </tr>
         </tbody>
       </table>
 
       <div class="cta-box">
         <div>
-          <strong>Arrancá gratis hoy con Starter Free ($0) o probá Pro 14 días sin riesgo</strong>
-          <span>Activación inmediata en 3 minutos · Cargás tu carta por foto con IA (Pro/Enterprise) y calculás tu ahorro en vivo.</span>
+          <strong>Arrancá gratis hoy con Starter Free ($0) o probá Pro / Enterprise 14 días sin riesgo</strong>
+          <span>Activación inmediata en 3 minutos · Cargás tu carta por foto con IA y calculás tu ROI en vivo.</span>
         </div>
         <div style="font-weight:800;font-size:14px;background:#0066E6;color:#ffffff;padding:10px 14px;border-radius:8px;">
           <span contenteditable="true">app.siberica.com.ar/saas</span>

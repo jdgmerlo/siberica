@@ -3,158 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flyer Oficial — SIBERICA Plan Enterprise</title>
+  <title>Flyer Oficial — SIBERICA Plan Enterprise (SIBERICA Brain + Pulso Móvil)</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 24px 16px;
+      margin: 0; padding: 24px 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-      background: #e2e8f0;
-      color: #061B36;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
+      background: #e2e8f0; color: #061B36;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
     .toolbar {
-      max-width: 860px;
-      margin: 0 auto 14px;
-      background: #061B36;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
+      max-width: 860px; margin: 0 auto 14px; background: #061B36; color: #fff;
+      padding: 10px 16px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
     }
     .toolbar button {
-      background: #0066E6;
-      color: #FFFFFF;
-      border: 0;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
+      background: #0066E6; color: #FFFFFF; border: 0; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
     }
     .flyer {
-      max-width: 860px;
-      margin: 0 auto;
-      background: #fff;
-      border-radius: 18px;
-      overflow: hidden;
+      max-width: 860px; margin: 0 auto; background: #fff; border-radius: 18px; overflow: hidden;
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
     }
     .hero {
       background: linear-gradient(135deg, #041226 0%, #061B36 55%, #0C284D 100%);
-      color: #fff;
-      padding: 34px 38px;
-      display: grid;
-      grid-template-columns: 1.35fr 0.65fr;
-      gap: 24px;
-      align-items: center;
+      color: #fff; padding: 32px 38px; display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 24px; align-items: center;
     }
     .tag {
-      display: inline-block;
-      background: rgba(22, 163, 247, 0.20);
-      border: 1px solid #16A3F7;
-      color: #38BDF8;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 5px 11px;
-      border-radius: 6px;
-      margin-bottom: 12px;
+      display: inline-block; background: rgba(22, 163, 247, 0.20); border: 1px solid #16A3F7;
+      color: #38BDF8; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 11px; border-radius: 6px; margin-bottom: 12px;
     }
-    .hero h1 { margin: 0 0 10px; font-size: 31px; line-height: 1.12; letter-spacing: -0.025em; }
-    .hero p { margin: 0; color: #cbd5e1; font-size: 14.5px; line-height: 1.5; }
+    .hero h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.12; letter-spacing: -0.025em; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14.2px; line-height: 1.5; }
     .price-card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(56, 189, 248, 0.48);
-      border-radius: 14px;
-      padding: 20px;
-      text-align: center;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(56, 189, 248, 0.48);
+      border-radius: 14px; padding: 20px; text-align: center;
     }
     .price-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #38BDF8; font-weight: 800; }
     .price-card .amount { font-size: 33px; font-weight: 900; margin: 5px 0 2px; color: #fff; }
     .price-card .period { font-size: 12.5px; color: #cbd5e1; }
     .price-card .annual { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); font-size: 12px; color: #38BDF8; font-weight: 700; }
-
-    .body { padding: 28px 38px 34px; }
-    h2 { margin: 0 0 14px; font-size: 18px; color: #061B36; }
-    .exclusives {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin-bottom: 24px;
+    .body { padding: 26px 38px 32px; }
+    h2 { margin: 0 0 12px; font-size: 17.5px; color: #061B36; }
+    .brain-box {
+      background: #061B36; color: #fff; border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+      border: 1.5px solid #0066E6;
     }
+    .brain-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .brain-head span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #38BDF8; }
+    .brain-head h3 { margin: 2px 0 0; font-size: 17px; color: #fff; }
+    .brain-pillars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .bp { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 11px 13px; }
+    .bp strong { display: block; font-size: 13px; color: #38BDF8; margin-bottom: 3px; }
+    .bp p { margin: 0; font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+    .exclusives { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
     .exc {
       background: linear-gradient(180deg, #F0F7FF 0%, #ffffff 100%);
-      border: 1.5px solid #BAE6FD;
-      border-radius: 12px;
-      padding: 18px;
+      border: 1.5px solid #BAE6FD; border-radius: 12px; padding: 15px;
     }
     .exc .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #061B36;
-      background: #E0F2FE;
-      padding: 3px 8px;
-      border-radius: 5px;
-      margin-bottom: 9px;
+      display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+      color: #061B36; background: #E0F2FE; padding: 3px 8px; border-radius: 5px; margin-bottom: 7px;
     }
-    .exc strong { display: block; font-size: 15px; margin-bottom: 6px; color: #061B36; }
-    .exc p { margin: 0; font-size: 13px; color: #475569; line-height: 1.45; }
-
+    .exc strong { display: block; font-size: 14px; margin-bottom: 5px; color: #061B36; }
+    .exc p { margin: 0; font-size: 12.2px; color: #475569; line-height: 1.42; }
     .summary-box {
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 18px 20px;
-      background: #f8fafc;
-      margin-bottom: 22px;
+      border: 1px solid #cbd5e1; border-radius: 12px; padding: 15px 18px; background: #f8fafc; margin-bottom: 18px;
     }
-    .summary-box h3 { margin: 0 0 8px; font-size: 15px; color: #061B36; }
-    .summary-box p { margin: 0; font-size: 13.5px; color: #334155; line-height: 1.5; }
-
-    .quotas {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-      margin-bottom: 22px;
-    }
-    .q {
-      background: #061B36;
-      color: #fff;
-      border-radius: 10px;
-      padding: 12px 10px;
-      text-align: center;
-    }
-    .q strong { display: block; font-size: 20px; color: #38BDF8; }
-    .q span { font-size: 11.5px; color: #cbd5e1; }
-
+    .summary-box h3 { margin: 0 0 6px; font-size: 14.5px; color: #061B36; }
+    .summary-box p { margin: 0; font-size: 12.8px; color: #334155; line-height: 1.48; }
+    .quotas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    .q { background: #061B36; color: #fff; border-radius: 10px; padding: 11px 10px; text-align: center; }
+    .q strong { display: block; font-size: 19px; color: #38BDF8; }
+    .q span { font-size: 11px; color: #cbd5e1; }
     .footer-cta {
-      background: #061B36;
-      color: #fff;
-      border-radius: 12px;
-      padding: 16px 22px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
+      background: #061B36; color: #fff; border-radius: 12px; padding: 15px 22px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
     }
-    .footer-cta strong { font-size: 15.5px; color: #38BDF8; display: block; }
+    .footer-cta strong { font-size: 15px; color: #38BDF8; display: block; }
     .footer-cta span { font-size: 12.5px; color: #cbd5e1; }
-    .footer-url {
-      background: #0066E6;
-      color: #FFFFFF;
-      font-weight: 800;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 13.5px;
-    }
+    .footer-url { background: #0066E6; color: #FFFFFF; font-weight: 800; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; }
     [contenteditable="true"] { outline: none; border-bottom: 1px dashed rgba(255,255,255,0.45); }
     @media print {
       body { background: #fff; padding: 0; }
@@ -162,23 +89,23 @@
       .flyer { box-shadow: none; border-radius: 0; }
     }
     @media (max-width: 720px) {
-      .hero, .exclusives, .quotas { grid-template-columns: 1fr; }
+      .hero, .brain-pillars, .exclusives, .quotas { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <span>Flyer Comercial Oficial · Plan Enterprise (hacé clic en el contacto inferior para editar antes de exportar a PDF).</span>
+    <span>Flyer Comercial Oficial · Plan Enterprise con SIBERICA Brain (hacé clic en el contacto inferior para editar antes de exportar a PDF).</span>
     <button onclick="window.print()">Imprimir / Guardar PDF</button>
   </div>
 
   <section class="flyer">
     <header class="hero">
       <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="display:inline-flex;width:36px;height:36px;border-radius:9px;background:#fff;padding:3px;overflow:hidden;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></span><span class="tag" style="margin-bottom:0;">SIBERICA · Plan Enterprise</span></div>
-        <h1>Escala multi-sucursal, alto volumen operativo y gestión centralizada</h1>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="display:inline-flex;width:36px;height:36px;border-radius:9px;background:#fff;padding:3px;overflow:hidden;"><img src="./SIBERICA_logo.png" alt="SIBERICA" style="width:100%;height:100%;object-fit:contain;transform:scale(1.22);" /></span><span class="tag" style="margin-bottom:0;">Exclusivo · Piloto Automático &amp; Multi-Sede</span></div>
+        <h1>SIBERICA Brain: el restaurante que se autorregula solo + Pulso Móvil (/pulso)</h1>
         <p>
-          Pensado para grupos gastronómicos, franquicias, cadenas y patios cerveceros con alto volumen de operación que necesitan consolidar hasta 25 sedes, cajas y cupos de IA.
+          El plan tope de gama (los 27 módulos) para dueños exigentes, cadenas y franquicias: automatiza mesas QR, protege cocina KDS, cuida márgenes con Ofertas Flash anti-merma y controla hasta 25 sedes desde el celular.
         </p>
       </div>
       <div class="price-card">
@@ -190,33 +117,60 @@
     </header>
 
     <div class="body">
-      <h2>3 Potenciadores Exclusivos del Plan Enterprise</h2>
+      <section class="brain-box">
+        <div class="brain-head">
+          <div>
+            <span>Exclusivo Enterprise · Sección Dedicada en Admin</span>
+            <h3>SIBERICA Brain — 4 Pilares de Piloto Automático Operativo</h3>
+          </div>
+          <span>Modo Sugerencia o Automático</span>
+        </div>
+        <div class="brain-pillars">
+          <div class="bp">
+            <strong>1. Salón + QR Inteligente</strong>
+            <p>Escaneo del QR marca la mesa como "Mirando carta", confirma al pedir y auto-libera por timeout configurable sin consumo.</p>
+          </div>
+          <div class="bp">
+            <strong>2. Escudo Anti-Colapso KDS</strong>
+            <p>Monitorea la cola real de cocina y ajusta automáticamente la demora estimada en Carta QR y Tienda Online cuando sube la presión.</p>
+          </div>
+          <div class="bp">
+            <strong>3. Escudo Márgenes + Flash Anti-Merma</strong>
+            <p>Detecta subas de insumos y lanza Ofertas Flash autónomas cuidando siempre tu piso mínimo de margen protegido.</p>
+          </div>
+          <div class="bp">
+            <strong>4. Bitácora del Cerebro (1-Clic)</strong>
+            <p>Historial transparente con el motivo exacto de cada acción y botón inmediato para aprobar, deshacer o pausar por pilar.</p>
+          </div>
+        </div>
+      </section>
+
+      <h2>Otros 3 Diferenciales Exclusivos Enterprise</h2>
       <div class="exclusives">
+        <div class="exc">
+          <span class="badge">App Dueño</span>
+          <strong>Pulso Móvil (/pulso) + WhatsApp Nocturno</strong>
+          <p>App instalable en tu celular con ventas vs. semana pasada, arqueo real, alertas antifraude y resumen nocturno en 30 segundos.</p>
+        </div>
         <div class="exc">
           <span class="badge">Multi-Sede</span>
           <strong>Gestión Multi-Sucursal (hasta 25)</strong>
-          <p>Creá sucursales con salones, mesas, cajas registradoras, puntos de venta ARCA y horarios diferenciados bajo una misma cuenta corporativa.</p>
-        </div>
-        <div class="exc">
-          <span class="badge">Alto Volumen</span>
-          <strong>300 Mesas y 2.000 Platos en Carta</strong>
-          <p>Multiplicá la capacidad operativa para patios cerveceros, salones grandes y cartas extensas con hasta 100 usuarios de equipo.</p>
+          <p>Salones, cajas registradoras, stock, puntos de venta ARCA y SIBERICA Brain independientes bajo una misma cuenta corporativa.</p>
         </div>
         <div class="exc">
           <span class="badge">IA a Escala</span>
           <strong>15.000 Consultas IA Mensuales</strong>
-          <p>10x más capacidad para Mozo IA en mesa, Importador IA de carta y Consultor IA sobre KPIs de ventas en todas tus sucursales.</p>
+          <p>10x más capacidad para Mozo IA en mesa, Importador IA de carta y Consultor IA de KPIs en todas tus sucursales.</p>
         </div>
       </div>
 
       <div class="summary-box">
-        <h3>Incluye además los 23 módulos operativos de SIBERICA Pro</h3>
+        <h3>Incluye además los 24 módulos operativos de SIBERICA Pro</h3>
         <p>
-          Carta Digital QR · Mozo IA conversacional en mesa · Importador de Carta por Foto/PDF con IA · Llamar Mozo y Pedir Cuenta QR · App Móvil Mozos · Monitor Cocina/Barra KDS · Checkout QR Mercado Pago dividido · Facturación Electrónica ARCA A/B/C + Notas de Crédito (CbtesAsoc) y Libro IVA ZIP · Stock simple por unidad y Agotado Automático · Combos armables · Tienda Delivery 0% comisión + Cupones · Flash Happy Hour y Reserva 1-Clic por sede · Reservas Online (/reservar), Google Maps Shield, WhatsApp gratis $0 (wa.me) y vidriera opcional ¡Quiero Comer!.
+          Ofertas Flash en Vivo (reloj + cupos en QR, /pedir y /go) · Carta QR + Mozo IA · Importador IA · App Mozos · Monitor Cocina/Barra KDS · Checkout QR Mercado Pago dividido · Facturación ARCA A/B/C + Notas de Crédito (CbtesAsoc) y Libro IVA ZIP · Stock por unidad y Agotado Automático · Combos · Tienda Delivery 0% + Cupones · Reservas (/reservar), Escudo Google Maps, WhatsApp gratis $0 y SIBERICA Go (/go).
         </p>
       </div>
 
-      <h2>Capacidad Enterprise de Alta Escala</h2>
       <div class="quotas">
         <div class="q"><strong>25</strong><span>Sucursales</span></div>
         <div class="q"><strong>300</strong><span>Mesas activas</span></div>
@@ -227,7 +181,7 @@
 
       <footer class="footer-cta">
         <div>
-          <strong>Coordiná una implementación guiada para tu grupo gastronómico</strong>
+          <strong>Activá 14 días gratis de Enterprise con SIBERICA Brain incluido</strong>
           <span>Ejecutivo de cuenta: <span contenteditable="true">+54 9 11 0000-0000 · ventas@siberica.com.ar</span></span>
         </div>
         <div class="footer-url" contenteditable="true">app.siberica.com.ar/saas</div>

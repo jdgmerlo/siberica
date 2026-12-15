@@ -212,6 +212,17 @@ export function createPublicRouter(
         return;
       }
       const data = await diner.openOrResumeQRSession(qrToken);
+      if (data?.table?.status === 'browsing' && data?.tenant?.id) {
+        realtime.broadcastToRoom(
+          `tenant:${data.tenant.id}`,
+          'table:status_changed',
+          data.table,
+        );
+        realtime.broadcastToRoom(`tenant:${data.tenant.id}`, 'brain:updated', {
+          reason: 'qr_browsing',
+          tableId: data.table.id,
+        });
+      }
       res.json(data);
     } catch (err) {
       http.sendRouteError(res, err, 404, 'QR inválido.');

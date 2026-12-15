@@ -89,7 +89,7 @@ export function createStaffRouter(
         return;
       }
       const status = String(req.body?.status || '') as TableStatus;
-      if (!['available', 'occupied', 'attention_needed', 'reserved'].includes(status)) {
+      if (!['available', 'browsing', 'occupied', 'attention_needed', 'reserved'].includes(status)) {
         res.status(400).json({ error: 'Estado de mesa inválido.' });
         return;
       }

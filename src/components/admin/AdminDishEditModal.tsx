@@ -23,6 +23,7 @@ interface AdminDishEditModalProps {
   editProdStation: ProductStation;
   editProdName: string;
   editProdPricePesos: string;
+  editProdCostPesos: string;
   editProdDesc: string;
   editProdIngredients: string;
   editProdAllergens: string;
@@ -36,6 +37,7 @@ interface AdminDishEditModalProps {
   onSetStation: (val: ProductStation) => void;
   onSetName: (val: string) => void;
   onSetPricePesos: (val: string) => void;
+  onSetCostPesos: (val: string) => void;
   onSetDesc: (val: string) => void;
   onSetIngredients: (val: string) => void;
   onSetAllergens: (val: string) => void;
@@ -58,6 +60,7 @@ export function AdminDishEditModal({
   editProdStation,
   editProdName,
   editProdPricePesos,
+  editProdCostPesos,
   editProdDesc,
   editProdIngredients,
   editProdAllergens,
@@ -71,6 +74,7 @@ export function AdminDishEditModal({
   onSetStation,
   onSetName,
   onSetPricePesos,
+  onSetCostPesos,
   onSetDesc,
   onSetIngredients,
   onSetAllergens,
@@ -133,7 +137,7 @@ export function AdminDishEditModal({
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="block text-xs font-semibold text-slate-700">
             Nombre
             <input
@@ -152,6 +156,17 @@ export function AdminDishEditModal({
               required
               value={editProdPricePesos}
               onChange={(e) => onSetPricePesos(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            Costo Directo (ARS)
+            <input
+              type="number"
+              min="0"
+              placeholder="Opcional"
+              value={editProdCostPesos}
+              onChange={(e) => onSetCostPesos(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm"
             />
           </label>
