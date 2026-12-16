@@ -271,6 +271,11 @@ export function AdminStaffTab({
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-mono text-sm font-semibold text-slate-900">{m.email}</p>
+                  {isSelf && (
+                    <span className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                      Vos
+                    </span>
+                  )}
                   {features?.staffPinAntifraud && (
                     <span
                       className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
@@ -315,7 +320,7 @@ export function AdminStaffTab({
                       title="Configurar o quitar PIN rápido personal (4 a 6 dígitos)"
                     >
                       <KeyRound className="h-3.5 w-3.5" />
-                      PIN rápido
+                      {m.hasPin ? 'Cambiar PIN' : 'Asignar PIN'}
                     </button>
 
                     <button

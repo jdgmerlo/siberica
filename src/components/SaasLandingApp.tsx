@@ -477,8 +477,8 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                 {
                   num: '08.',
                   icon: Smartphone,
-                  title: 'Pulso Móvil (/pulso) + Resumen WhatsApp (Enterprise)',
-                  desc: 'App instalable en el celular del dueño con ventas vs. semana pasada, plata real en caja, alertas antifraude y reporte nocturno automático.',
+                  title: 'Pulso Móvil (/pulso) + Cierre por WhatsApp (Enterprise)',
+                  desc: 'App en vivo para el celular del dueño (ventas vs. semana pasada, caja real, alertas y faltantes) + Resumen Nocturno en 30s por WhatsApp ($0) al finalizar el día desde Caja.',
                   highlight: true,
                 },
               ].map((cap) => {
@@ -763,7 +763,7 @@ export function SaasLandingApp({ onAuthComplete }: SaasLandingAppProps) {
                                 </li>
                                 {plan.featuresJson.executivePulse && (
                                   <li>
-                                    <strong className="text-sky-300">Pulso Móvil (/pulso):</strong> Tablero dueño + Resumen nocturno WhatsApp.
+                                    <strong className="text-sky-300">Pulso Móvil (/pulso):</strong> Tablero en vivo + Resumen nocturno WhatsApp ($0) al finalizar el día desde Caja.
                                   </li>
                                 )}
                                 {plan.featuresJson.multiBranch && (

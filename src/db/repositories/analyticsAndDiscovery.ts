@@ -886,7 +886,7 @@ export async function getExecutivePulseSnapshot(
   await assertTenantFeature(
     tenantId,
     'executivePulse',
-    'Pulso Móvil Ejecutivo (/pulso) y Resumen Nocturno',
+    'Pulso Móvil Ejecutivo (/pulso)',
   );
 
   const now = new Date();
@@ -1323,7 +1323,12 @@ export async function getExecutivePulseSnapshot(
     },
     generatedAt: now.toISOString(),
     selectedBranchId: requestedBranchId,
-    branches: tenantBranches.map((b) => ({ id: b.id, name: b.name, isActive: b.isActive })),
+    branches: tenantBranches.map((b) => ({
+      id: b.id,
+      name: b.name,
+      isActive: b.isActive,
+      phone: b.phone || '',
+    })),
     realtime: {
       totalTables,
       occupiedTables,
@@ -1370,9 +1375,19 @@ export async function getNightlyCashSummary(
   options?: { branchId?: number | null; registerId?: number | null },
 ) {
   const pulse = await getExecutivePulseSnapshot(tenantId, options);
+  const targetBranchId =
+    options?.branchId ?? pulse.cashSummary.latestClosedRegister?.branchId ?? null;
+  const defaultWhatsAppPhone =
+    (targetBranchId
+      ? pulse.branches.find((b) => b.id === targetBranchId)?.phone
+      : undefined)?.trim() ||
+    pulse.branches[0]?.phone?.trim() ||
+    pulse.branches.find((b) => b.phone && b.phone.trim())?.phone?.trim() ||
+    '';
   return {
     tenantName: pulse.tenant.name,
     registerId: pulse.cashSummary.latestClosedRegister?.id ?? null,
+    defaultWhatsAppPhone,
     summaryText: pulse.whatsappSummaryText,
     snapshot: pulse,
   };

@@ -10,6 +10,11 @@ import {
 } from '../src/services/apiClient.ts';
 import { createAuthService } from '../src/services/authService.ts';
 import { createDiscoveryService } from '../src/services/discoveryService.ts';
+import {
+  canonicalizePhoneForUniqueness,
+  validateArgentineCuit,
+  validateOnboardingPhone,
+} from '../src/utils/argentinaValidation.ts';
 
 describe('Frontend Clean Architecture, Router & DIP Services', () => {
   test('matchRoute resolves all SPA routes cleanly without touching window', () => {
@@ -203,5 +208,76 @@ describe('Frontend Clean Architecture, Router & DIP Services', () => {
     assert.equal(calls[2]!.path, '/api/diner/go/venues/parrilla-sur/quick-book');
     assert.equal(calls[2]!.options?.method, 'POST');
     assert.equal(calls[2]!.options?.credentials, 'same-origin');
+  });
+
+  test('argentinaValidation validates Modulo-11 CUITs and canonicalizes Argentine phones', () => {
+    const okCuit = validateArgentineCuit('20-34567890-6');
+    assert.equal(okCuit.valid, true);
+    if (okCuit.valid) {
+      assert.equal(okCuit.digits, '20345678906');
+      assert.equal(okCuit.formatted, '20-34567890-6');
+    }
+
+    const ok23 = validateArgentineCuit('23000000019');
+    assert.equal(ok23.valid, true);
+
+    assert.equal(validateArgentineCuit('20-34567890-5').valid, false);
+    assert.equal(validateArgentineCuit('11-11111111-1').valid, false);
+
+    assert.equal(canonicalizePhoneForUniqueness('+54 9 11 4567-8901'), '1145678901');
+    assert.equal(canonicalizePhoneForUniqueness('011 15 4567-8901'), '1145678901');
+    assert.equal(canonicalizePhoneForUniqueness('54 11 4567-8901'), '1145678901');
+    assert.equal(canonicalizePhoneForUniqueness('1145678901'), '1145678901');
+    assert.equal(canonicalizePhoneForUniqueness('+54 9 351 555-0199'), '3515550199');
+    assert.equal(canonicalizePhoneForUniqueness('0351 15 555-0199'), '3515550199');
+
+    const pRes = validateOnboardingPhone('+54 9 11 4567-8901');
+    assert.equal(pRes.valid, true);
+    if (pRes.valid) {
+      assert.equal(pRes.canonicalKey, '1145678901');
+      assert.equal(pRes.storagePhone, '5491145678901');
+    }
+    assert.equal(validateOnboardingPhone('12345678').valid, false);
+  });
+
+  test('QuickPinSwitchModal and all QuickPinSwitchButton callers include tenantId scope', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = process.cwd();
+
+    const pinControlsSrc = fs.readFileSync(path.join(root, 'src/components/StaffPinControls.tsx'), 'utf8');
+    assert.match(pinControlsSrc, /'x-tenant-id':\s*String\(resolvedTenantId\)/);
+    assert.match(pinControlsSrc, /body:\s*JSON\.stringify\(\{\s*tenantId:\s*resolvedTenantId,\s*pin\s*\}\)/);
+
+    for (const relPath of [
+      'src/components/RestaurantAdminApp.tsx',
+      'src/components/WaiterKitchenApp.tsx',
+      'src/components/KitchenKDSApp.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(root, relPath), 'utf8');
+      const idx = src.indexOf('<QuickPinSwitchButton');
+      assert.ok(idx >= 0, `${relPath} should render <QuickPinSwitchButton`);
+      const snippet = src.slice(idx, idx + 350);
+      assert.match(snippet, /tenantId=\{/, `${relPath} must pass tenantId prop to QuickPinSwitchButton`);
+    }
+  });
+
+  test('Resumen Nocturno WhatsApp is removed from Pulso and gated to Enterprise end-of-day in Cash tab without dueño wording', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = process.cwd();
+
+    const pulseSrc = fs.readFileSync(path.join(root, 'src/components/ExecutivePulseApp.tsx'), 'utf8');
+    assert.doesNotMatch(pulseSrc, /Resumen Nocturno en 30 Segundos/);
+    assert.doesNotMatch(pulseSrc, /Enviar reporte ejecutivo al WhatsApp/);
+
+    const cashSrc = fs.readFileSync(path.join(root, 'src/components/AdminCashBillingTab.tsx'), 'utf8');
+    assert.match(cashSrc, /Finalizar Día · Enviar WhatsApp/);
+    assert.match(cashSrc, /Resumen Nocturno en 30 Segundos · WhatsApp/);
+    assert.match(cashSrc, /executivePulseEnabled && sendNightlyWaOnClose/);
+    assert.match(cashSrc, /registeredWhatsAppPhone/);
+    assert.match(cashSrc, /defaultWhatsAppPhone/);
+    assert.match(cashSrc, /wa\.me/);
+    assert.doesNotMatch(cashSrc, /dueñ/i);
   });
 });

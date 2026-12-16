@@ -296,8 +296,8 @@ export const PLAN_FEATURE_LABELS: Array<{
   },
   {
     key: 'executivePulse',
-    label: 'Pulso Móvil Ejecutivo (/pulso) & Resumen Nocturno WhatsApp',
-    description: 'App instalable en el celular del dueño en tiempo real + reporte de cierre en 30 segundos (ventas vs. semana pasada, medios de pago, alertas antifraude y compras).',
+    label: 'Pulso Móvil Ejecutivo (/pulso) & Cierre WhatsApp ($0)',
+    description: 'App instalable en el celular del dueño en tiempo real (ventas vs. semana pasada, plata real, alertas antifraude y stock) + Resumen Nocturno en 30s por WhatsApp ($0 vía wa.me) desde Caja al finalizar el día.',
     category: 'Infraestructura & Seguridad',
     importance: 'Estratégico',
   },
@@ -1038,7 +1038,7 @@ export interface ExecutivePulseSnapshot {
   };
   generatedAt: string;
   selectedBranchId: number | null;
-  branches: Array<{ id: number; name: string; isActive: boolean }>;
+  branches: Array<{ id: number; name: string; isActive: boolean; phone?: string }>;
   realtime: {
     totalTables: number;
     occupiedTables: number;

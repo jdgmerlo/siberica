@@ -12,8 +12,10 @@ interface QuickPinSwitchModalProps {
   open: boolean;
   darkSurface?: boolean;
   authToken: string;
+  tenantId?: number | null;
   currentEmail?: string;
   onClose: () => void;
+  onGoToAssignPin?: () => void;
   onSuccess: (payload: {
     token: string;
     user: AuthUserSummary;
@@ -26,8 +28,10 @@ export function QuickPinSwitchModal({
   open,
   darkSurface,
   authToken,
+  tenantId,
   currentEmail,
   onClose,
+  onGoToAssignPin,
   onSuccess,
 }: QuickPinSwitchModalProps) {
   const [pin, setPin] = useState('');
@@ -58,6 +62,16 @@ export function QuickPinSwitchModal({
       setError('Ingresá tu PIN de 4 a 6 dígitos.');
       return;
     }
+    const resolvedTenantId =
+      typeof tenantId === 'number' && Number.isInteger(tenantId) && tenantId > 0
+        ? tenantId
+        : typeof window !== 'undefined'
+          ? Number(new URLSearchParams(window.location.search).get('tenantId') || 0)
+          : 0;
+    if (!Number.isInteger(resolvedTenantId) || resolvedTenantId <= 0) {
+      setError('No se pudo identificar el local activo. Recargá el panel e intentá nuevamente.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -66,9 +80,11 @@ export function QuickPinSwitchModal({
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
+          'X-Requested-With': 'SIBERICA',
+          'x-tenant-id': String(resolvedTenantId),
           Authorization: `Bearer ${authToken}`,
         },
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ tenantId: resolvedTenantId, pin }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -109,9 +125,13 @@ export function QuickPinSwitchModal({
               <UserCheck className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-display text-base font-extrabold">Cambio Rápido con PIN</h3>
+              <h3 className="font-display text-base font-extrabold">Cambiar Operador con PIN</h3>
               <p className={`text-xs ${darkSurface ? 'text-slate-400' : 'text-slate-500'}`}>
                 Terminal compartida · Operador actual: {currentEmail || 'Equipo'}
+              </p>
+              <p className={`mt-0.5 text-[11px] ${darkSurface ? 'text-slate-400' : 'text-slate-500'}`}>
+                Sirve para cambiar de usuario usando un PIN ya creado. Para asignar o cambiar un PIN, entrá en{' '}
+                <strong>Equipo &amp; Accesos → Asignar PIN</strong>.
               </p>
             </div>
           </div>
@@ -178,6 +198,23 @@ export function QuickPinSwitchModal({
           >
             {submitting ? 'Verificando PIN...' : 'Ingresar como Operador'}
           </button>
+
+          {onGoToAssignPin && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onGoToAssignPin();
+              }}
+              className={`w-full rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                darkSurface
+                  ? 'border-slate-700 bg-slate-800/70 text-sky-300 hover:bg-slate-800'
+                  : 'border-sky-200 bg-sky-50 text-blue-800 hover:bg-sky-100'
+              }`}
+            >
+              ¿No asignaste un PIN todavía? Ir a Equipo &amp; Accesos
+            </button>
+          )}
         </form>
       </div>
     </div>,
@@ -187,9 +224,11 @@ export function QuickPinSwitchModal({
 
 interface QuickPinSwitchButtonProps {
   authToken: string | null;
+  tenantId?: number | null;
   currentEmail?: string;
   currentRoleLabel?: string;
   darkSurface?: boolean;
+  onGoToAssignPin?: () => void;
   onSwitchSession: (
     token: string,
     user: AuthUserSummary,
@@ -200,9 +239,11 @@ interface QuickPinSwitchButtonProps {
 
 export function QuickPinSwitchButton({
   authToken,
+  tenantId,
   currentEmail,
   currentRoleLabel,
   darkSurface,
+  onGoToAssignPin,
   onSwitchSession,
 }: QuickPinSwitchButtonProps) {
   const [open, setOpen] = useState(false);
@@ -218,10 +259,10 @@ export function QuickPinSwitchButton({
             ? 'border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
             : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
         }`}
-        title="Cambiar rápidamente de operador usando PIN personal"
+        title="Cambiar rápidamente de operador usando un PIN ya asignado en Equipo & Accesos"
       >
         <KeyRound className="h-3.5 w-3.5 text-blue-600" />
-        <span className="hidden sm:inline">PIN Operador</span>
+        <span className="hidden sm:inline">Cambiar Operador</span>
         {currentRoleLabel && (
           <span className="hidden md:inline text-[11px] opacity-75">· {currentRoleLabel}</span>
         )}
@@ -231,8 +272,10 @@ export function QuickPinSwitchButton({
         open={open}
         darkSurface={darkSurface}
         authToken={authToken}
+        tenantId={tenantId}
         currentEmail={currentEmail}
         onClose={() => setOpen(false)}
+        onGoToAssignPin={onGoToAssignPin}
         onSuccess={(payload) => {
           onSwitchSession(
             payload.token,

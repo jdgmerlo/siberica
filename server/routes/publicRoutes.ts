@@ -60,6 +60,8 @@ export function createPublicRouter(
           branchName: typeof req.body?.branchName === 'string' ? req.body.branchName : undefined,
           branchAddress:
             typeof req.body?.branchAddress === 'string' ? req.body.branchAddress : undefined,
+          cuit: typeof req.body?.cuit === 'string' && req.body.cuit.trim() ? req.body.cuit : undefined,
+          phone: String(req.body?.phone || ''),
           adminName: typeof req.body?.adminName === 'string' ? req.body.adminName : undefined,
           adminEmail: String(req.body?.adminEmail || ''),
           password: String(req.body?.password ?? req.body?.adminPassword ?? ''),

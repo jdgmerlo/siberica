@@ -162,6 +162,10 @@ describe('Enterprise Executive Pulse (/pulso) & Nightly Summary Tests', () => {
       .from(branches)
       .where(eq(branches.tenantId, entTenantId));
     branch1Id = branchRows[0].id;
+    await db
+      .update(branches)
+      .set({ phone: '5491155667788' })
+      .where(eq(branches.id, branch1Id));
     const branch2 = await createBranch(entActor, {
       name: 'Sucursal Palermo',
       address: 'Honduras 4800',
@@ -468,9 +472,11 @@ describe('Enterprise Executive Pulse (/pulso) & Nightly Summary Tests', () => {
     assert.equal(nightlyRes.status, 200);
     const nightly = (await nightlyRes.json()) as {
       registerId: number | null;
+      defaultWhatsAppPhone: string;
       summaryText: string;
     };
     assert.equal(nightly.registerId, closedRegisterId);
+    assert.equal(nightly.defaultWhatsAppPhone, '5491155667788');
     assert.match(nightly.summaryText, /RESUMEN NOCTURNO SIBERICA/);
   });
 

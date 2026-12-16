@@ -209,6 +209,7 @@ export function AdminSubscriptionTab({
                     {[
                       { label: 'SIBERICA Brain (Piloto Automático)', enabled: entitlements.plan.featuresJson.sibericaBrain, tier: 'Enterprise' },
                       { label: 'Pulso Móvil Ejecutivo (/pulso)', enabled: entitlements.plan.featuresJson.executivePulse, tier: 'Enterprise' },
+                      { label: 'Resumen Nocturno por WhatsApp ($0 en Caja)', enabled: entitlements.plan.featuresJson.executivePulse, tier: 'Enterprise' },
                       { label: 'Multi-Sucursal', enabled: entitlements.plan.featuresJson.multiBranch, tier: 'Enterprise' },
                       { label: 'Ofertas Flash en Vivo', enabled: entitlements.plan.featuresJson.flashOffers, tier: 'Pro+' },
                       { label: 'Mozo IA + Importador IA', enabled: entitlements.plan.featuresJson.aiAssistant, tier: 'Pro+' },
@@ -373,7 +374,7 @@ export function AdminSubscriptionTab({
                   : p.featuresJson.sibericaBrain
                     ? [
                         'SIBERICA Brain (Piloto Automático 4 pilares)',
-                        'Pulso Móvil (/pulso) + WhatsApp nocturno',
+                        'Pulso Móvil (/pulso) + Cierre WhatsApp ($0 en Caja)',
                         `Multi-Sucursal (${p.limitsJson.maxBranches} sedes) + Todo Pro`,
                       ]
                     : [

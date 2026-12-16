@@ -14,7 +14,7 @@ SIBERICA ofrece **27 módulos integrados por nivel**, sin cobrar extras ocultos 
 |---|---|---|---|---|
 | **Starter Free** | **$0 / mes** *(Gratis para siempre)* | **$0 / año** *(Sin tarjeta)* | 1 sucursal · 5 mesas · 15 platos · 2 usuarios | Carta Digital QR sin vencimiento, Caché Offline, Auditoría básica y presencia gratuita en **SIBERICA Go (`/go`)**. |
 | **Pro *(Más elegido)*** | **$54.900 / mes** | **$549.000 / año** ($45.750/mes) | 1 sucursal · 40 mesas · 200 platos · 12 usuarios · 1.500 consultas IA/mes | **24 módulos**: Salón + Mozos, KDS Cocina/Barra, **Ofertas Flash en Vivo** (countdown + cupo), ARCA A/B/C + NC, Checkout QR Mercado Pago dividido, Stock por unidad + Agotado Automático, Reservas (`/reservar`) + Escudo Google Maps, Tienda Delivery 0% (`/pedir`), Combos, Mozo IA, Importador IA, PIN antifraude y WhatsApp `$0`. |
-| **Enterprise** | **$114.900 / mes** | **$1.149.000 / año** ($95.750/mes) | Hasta 25 sucursales · 300 mesas · 2.000 platos · 100 usuarios · 15.000 consultas IA/mes | **Los 27 módulos**: Todo Pro **+** **SIBERICA Brain** (*Piloto Automático Operativo de 4 pilares*), **Pulso Móvil Ejecutivo (`/pulso`)** + Resumen Nocturno WhatsApp y **Multi-Sucursal** centralizada. |
+| **Enterprise** | **$114.900 / mes** | **$1.149.000 / año** ($95.750/mes) | Hasta 25 sucursales · 300 mesas · 2.000 platos · 100 usuarios · 15.000 consultas IA/mes | **Los 27 módulos**: Todo Pro **+** **SIBERICA Brain** (*Piloto Automático Operativo de 4 pilares*), **Pulso Móvil Ejecutivo (`/pulso`)**, **Resumen Nocturno WhatsApp (`$0` en Caja al finalizar el día)** y **Multi-Sucursal** centralizada. |
 
 > **Starter Free** es $0 para siempre (sin tarjeta ni vencimiento). Los planes **Pro** y **Enterprise** incluyen **14 días de prueba gratuita** con alta instantánea desde `/saas`. Para cambiar de plan, el administrador envía una solicitud desde **Admin → Mi Plan & Suscripción** y el **Owner SaaS** la confirma antes de aplicar el cambio.
 
@@ -29,7 +29,7 @@ SIBERICA funciona con aplicaciones web independientes y **PWA instalables** en c
 3. **Panel Admin, Caja & SIBERICA Brain (`/admin`):** Gestión completa del negocio: indicadores KPI en vivo, carta, combos, stock por unidad, Ofertas Flash, salones, mesas QR, equipo, caja, facturación ARCA, reservas, reseñas Google Maps, delivery y la sección dedicada **SIBERICA Brain** (*Enterprise*).
 4. **App Móvil de Mozos (`/waiter`):** Interfaz optimizada para celular con pestañas rápidas (`Pedidos`, `Mesas`, `Avisos`), incluyendo el estado **Mirando carta** cuando un comensal escanea el QR.
 5. **Monitor de Cocina y Barra KDS (`/kitchen`):** Pantalla en tiempo real con alerta sonora, tiempos de espera, demora dinámica regulada por SIBERICA Brain y filtros por estación (`Cocina` / `Barra`).
-6. **Pulso Móvil Ejecutivo (`/pulso`) — *Exclusivo Enterprise*:** App instalable en el celular del dueño con ventas vs. semana pasada, plata real en caja, alertas antifraude, faltantes y **Resumen Nocturno por WhatsApp en 30 segundos**.
+6. **Pulso Móvil Ejecutivo (`/pulso`) — *Exclusivo Enterprise*:** App instalable en el celular del dueño para consultar en vivo ventas vs. semana pasada, plata real en caja, alertas antifraude y lista de faltantes.
 7. **Canales Públicos sin Comisiones:**
    - **SIBERICA Go (`/go`):** Radar gastronómico GPS con locales abiertos, **mesas libres en vivo**, **Ofertas Flash en Vivo** y reserva en 1 clic (`Voy Ahora`).
    - **Tienda Online Delivery y Retiro (`/pedir/<slug>`):** Pedidos directos sin comisiones de apps externas, con zonas de envío y cupones.
@@ -62,9 +62,9 @@ Ubicado en su sección independiente **Admin → SIBERICA Brain**, permite que e
 - **Descuento automático de cupos:** Cada pedido resta un cupo en tiempo real; al agotarse los cupos o vencer el reloj, la oferta desaparece sola.
 - **Flash Happy Hour Automático por baja ocupación:** Si el salón está abierto y por debajo del % configurado (ej. ≤ 35%), SIBERICA publica un aviso en `/go` con botón de reserva en 1 clic (`Voy Ahora`).
 
-### C. Pulso Móvil Ejecutivo (`/pulso`) + Resumen Nocturno WhatsApp (*Exclusivo Plan Enterprise*)
-- **App instalable para el dueño:** Accesible directo en `/pulso` desde el celular para ver ventas del día vs. mismo día de la semana pasada, distribución por medio de pago (Efectivo, Mercado Pago, Tarjeta, Transferencia), arqueo real, alertas antifraude (anulaciones/descuentos) y productos en mínimo de stock.
-- **Resumen Nocturno en 1 toque:** Generá o abrí por WhatsApp (`wa.me`, costo `$0`) el reporte ejecutivo de cierre listo en 30 segundos.
+### C. Pulso Móvil Ejecutivo (`/pulso`) & Resumen Nocturno WhatsApp en Caja (*Exclusivo Plan Enterprise*)
+- **App en vivo para el dueño (`/pulso`):** Accesible directo desde el celular del dueño para ver al instante ventas del día vs. mismo día de la semana pasada, distribución por medio de pago (Efectivo, Mercado Pago, Tarjeta, Transferencia), arqueo real, alertas antifraude (anulaciones/descuentos) y productos en mínimo de stock.
+- **Resumen Nocturno en 30s por WhatsApp (`$0` desde Caja):** Al finalizar el día en **Admin → Caja** (desde el botón **Finalizar Día · Enviar WhatsApp** o activando la opción al **Cerrar Caja**), se abre `wa.me` gratis (`$0` sin API paga) precargado con el número de WhatsApp del registro (editable a cualquier teléfono) y el resumen ejecutivo completo listo para enviar.
 
 ### D. Carta Digital QR, Variantes y Atención en Mesa
 *Disponible en todos los planes (Variantes/Modificadores desde **Pro**).*

@@ -867,6 +867,7 @@ export function KitchenKDSApp({
               <QuickPinSwitchButton
                 darkSurface
                 authToken={authToken}
+                tenantId={activeMembership.tenantId}
                 currentEmail={authUser.email}
                 currentRoleLabel={ROLE_LABELS[activeMembership.role]}
                 onSwitchSession={(tok, usr, mems, switched) => {

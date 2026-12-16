@@ -203,6 +203,31 @@ const OWNER_ACTOR = { uid: `test-owner-${RUN_ID}`, email: `owner-${RUN_ID}@resti
 const ADMIN_EMAIL = `admin-${RUN_ID}@restia.test`;
 const WAITER_EMAIL = `waiter-${RUN_ID}@restia.test`;
 const INITIAL_PWD = 'ClavePrueba123!';
+const RUN_NUM_SEED = Number.parseInt(RUN_ID, 16) || 123456;
+
+function makeTestValidCuit(offset: number, prefix: '20' | '27' | '30' | '33' = '30'): string {
+  const body = String(10_000_000 + ((RUN_NUM_SEED * 13 + offset) % 85_000_000));
+  const weights = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const calc = (pref: string) => {
+    const first10 = `${pref}${body}`;
+    let sum = 0;
+    for (let i = 0; i < 10; i += 1) sum += Number(first10[i]) * weights[i]!;
+    return sum % 11;
+  };
+  let activePrefix: string = prefix;
+  let rem = calc(activePrefix);
+  if (rem === 1) {
+    activePrefix = prefix === '30' ? '33' : '23';
+    rem = calc(activePrefix);
+  }
+  const dv = rem === 0 ? 0 : 11 - rem;
+  return `${activePrefix}-${body}-${dv}`;
+}
+
+function makeTestUniquePhone(offset: number): string {
+  const subscriber = String(30_000_000 + ((RUN_NUM_SEED * 17 + offset) % 65_000_000));
+  return `+54 9 11 ${subscriber.slice(0, 4)}-${subscriber.slice(4)}`;
+}
 
 let testTenantId = 0;
 let defaultBranchId = 0;
@@ -942,10 +967,14 @@ describe('SIBERICA Production Readiness Suite', () => {
     const onboardEmail = `onboard-${RUN_ID}@restia.test`;
     extraUserEmails.push(onboardEmail);
 
+    const onboardCuit = makeTestValidCuit(10, '30');
+    const onboardPhone = makeTestUniquePhone(10);
     const started = await startPublicOnboarding({
       restaurantName: `Bistró Autónomo ${RUN_ID}`,
       city: 'Rosario',
       branchName: 'Casa Central',
+      cuit: onboardCuit,
+      phone: onboardPhone,
       adminName: 'Lucía Dueña',
       adminEmail: onboardEmail,
       password: INITIAL_PWD,
@@ -979,6 +1008,15 @@ describe('SIBERICA Production Readiness Suite', () => {
 
     assert.equal(provisioned.tenant.subscriptionStatus, 'trialing');
     assert.equal(provisioned.initialTable.code, 'M-01');
+    assert.equal(provisioned.cuit, onboardCuit);
+    assert.match(provisioned.branch.phone, /^54911\d{8}$/);
+    const [provisionedFiscal] = await db
+      .select()
+      .from(fiscalConfigs)
+      .where(eq(fiscalConfigs.tenantId, onboardTenantId))
+      .limit(1);
+    assert.ok(provisionedFiscal);
+    assert.equal(provisionedFiscal.cuit, onboardCuit);
 
     const authOk = await authenticateRestaurantUser(onboardEmail, INITIAL_PWD);
     assert.equal(authOk.memberships[0].tenantId, onboardTenantId);
@@ -1709,6 +1747,8 @@ describe('SIBERICA Production Readiness Suite', () => {
     const pwd7Start = await startPublicOnboarding({
       restaurantName: `Resto PassOk ${RUN_ID}`,
       city: 'Tucumán',
+      cuit: makeTestValidCuit(22, '20'),
+      phone: makeTestUniquePhone(22),
       adminEmail: pwdTestEmail,
       password: 'RestoPass2026!',
       planCode: 'Starter',
@@ -3357,6 +3397,8 @@ describe('SIBERICA Production Readiness Suite', () => {
       restaurantName: `Bar Güemes Free ${RUN_ID}`,
       city: 'Córdoba',
       branchName: 'Güemes',
+      cuit: makeTestValidCuit(33, '27'),
+      phone: makeTestUniquePhone(33),
       adminName: 'Nico Bar',
       adminEmail: freeEmail,
       password: INITIAL_PWD,
@@ -3700,6 +3742,136 @@ describe('SIBERICA Production Readiness Suite', () => {
       await updateTenantAiOverride(OWNER_ACTOR, testTenantId, { mode: 'inherit' });
     }
   });
+
+  test('34. Anti-Multiaccount Onboarding Validation: WhatsApp-Only Onboarding & Unique Phone Enforcement', async () => {
+    const cuitA = makeTestValidCuit(341, '30');
+    const cuitDigitsOnly = cuitA.replace(/\D+/g, '');
+    const lastDigit = Number(cuitDigitsOnly[10]);
+    const invalidChecksumCuit = `${cuitDigitsOnly.slice(0, 10)}${(lastDigit + 1) % 10}`;
+
+    const phoneSub = String(40_000_000 + ((RUN_NUM_SEED * 19 + 341) % 50_000_000));
+    const phoneA = `+54 9 11 ${phoneSub.slice(0, 4)}-${phoneSub.slice(4)}`;
+    const phoneAEquivalentLocal = `011 15 ${phoneSub.slice(0, 4)}-${phoneSub.slice(4)}`;
+    const phoneB = makeTestUniquePhone(342);
+
+    const emailA = `unique-a-${RUN_ID}@restia.test`;
+    const emailB = `unique-b-${RUN_ID}@restia.test`;
+    const emailC = `unique-c-${RUN_ID}@restia.test`;
+    extraUserEmails.push(emailA, emailB, emailC);
+
+    // 1. Invalid or dummy phone numbers are rejected even without CUIT
+    await assert.rejects(
+      () =>
+        startPublicOnboarding({
+          restaurantName: `Bad Phone Short ${RUN_ID}`,
+          city: 'Buenos Aires',
+          phone: '112233',
+          adminEmail: emailA,
+          password: INITIAL_PWD,
+          planCode: 'Pro',
+        }),
+      /entre 8 y 15 dígitos/i,
+    );
+
+    await assert.rejects(
+      () =>
+        startPublicOnboarding({
+          restaurantName: `Dummy Phone ${RUN_ID}`,
+          city: 'Buenos Aires',
+          phone: '1111111111',
+          adminEmail: emailA,
+          password: INITIAL_PWD,
+          planCode: 'Pro',
+        }),
+      /comercial real/i,
+    );
+
+    // Optional CUIT, if supplied, must still be valid Modulo 11
+    await assert.rejects(
+      () =>
+        startPublicOnboarding({
+          restaurantName: `Bad Optional Cuit ${RUN_ID}`,
+          city: 'Buenos Aires',
+          cuit: invalidChecksumCuit,
+          phone: phoneA,
+          adminEmail: emailA,
+          password: INITIAL_PWD,
+          planCode: 'Pro',
+        }),
+      /dígito verificador/i,
+    );
+
+    // 2. Restaurant A without CUIT starts onboarding with unique WhatsApp only
+    const startA = await startPublicOnboarding({
+      restaurantName: `Resto Sin CUIT ${RUN_ID}`,
+      city: 'Buenos Aires',
+      phone: phoneA,
+      adminEmail: emailA,
+      password: INITIAL_PWD,
+      planCode: 'Pro',
+      startMode: 'trial',
+    });
+    extraVerificationIds.push(startA.verificationId);
+
+    // Pending verification blocks equivalent local phone for another email
+    await assert.rejects(
+      () =>
+        startPublicOnboarding({
+          restaurantName: `Clon Phone Pending ${RUN_ID}`,
+          city: 'Buenos Aires',
+          phone: phoneAEquivalentLocal, // 011 15 ... canonicalizes to same 11xxxxxxxx
+          adminEmail: emailB,
+          password: INITIAL_PWD,
+          planCode: 'Pro',
+        }),
+      /WhatsApp\/teléfono ya tiene una verificación/i,
+    );
+
+    // 3. Verify & provision Restaurant A without CUIT -> succeeds cleanly, stores phone, leaves fiscalConfigs empty
+    const provA = await verifyAndProvisionOnboarding({
+      verificationId: startA.verificationId,
+      email: emailA,
+      code: startA.verificationCodePreview!,
+    });
+    extraTenantIds.push(provA.tenant.id);
+    assert.equal(provA.cuit, '');
+    assert.match(provA.branch.phone, /^54911\d{8}$/);
+    const [noFiscalYet] = await db
+      .select()
+      .from(fiscalConfigs)
+      .where(eq(fiscalConfigs.tenantId, provA.tenant.id))
+      .limit(1);
+    assert.equal(noFiscalYet, undefined);
+
+    // 4. Provisioned WhatsApp blocks future trial accounts even in different phone format
+    await assert.rejects(
+      () =>
+        startPublicOnboarding({
+          restaurantName: `Segunda Cuenta Tel ${RUN_ID}`,
+          city: 'Mendoza',
+          phone: phoneAEquivalentLocal,
+          adminEmail: emailC,
+          password: INITIAL_PWD,
+          planCode: 'Pro',
+          startMode: 'trial',
+        }),
+      /Ya existe un restaurante.*con ese WhatsApp\/teléfono/i,
+    );
+
+    // Another restaurant with a distinct WhatsApp and no CUIT succeeds
+    const startB = await startPublicOnboarding({
+      restaurantName: `Resto Libre B ${RUN_ID}`,
+      city: 'Mendoza',
+      phone: phoneB,
+      adminEmail: emailB,
+      password: INITIAL_PWD,
+      planCode: 'Starter',
+      startMode: 'pay_now',
+    });
+    extraVerificationIds.push(startB.verificationId);
+    assert.ok(startB.verificationId > 0);
+  });
 });
+
 
 

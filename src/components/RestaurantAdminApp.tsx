@@ -2523,7 +2523,7 @@ export function RestaurantAdminApp({
                     setCheckoutPlanCode('Enterprise');
                     setActiveTab('subscription');
                   }}
-                  title="Pulso Móvil y Resumen Nocturno WhatsApp exclusivos de Plan Enterprise"
+                  title="Pulso Móvil (/pulso) y Resumen Nocturno WhatsApp en Caja exclusivos de Plan Enterprise"
                   className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100"
                 >
                   <Lock className="h-3.5 w-3.5" />
@@ -2534,8 +2534,10 @@ export function RestaurantAdminApp({
               {onSwitchSession && features?.staffPinAntifraud && (
                 <QuickPinSwitchButton
                   authToken={authToken}
+                  tenantId={activeMembership.tenantId}
                   currentEmail={authUser.email}
                   currentRoleLabel={ROLE_LABELS[activeMembership.role] || activeMembership.role}
+                  onGoToAssignPin={() => setActiveTab('staff')}
                   onSwitchSession={onSwitchSession}
                 />
               )}

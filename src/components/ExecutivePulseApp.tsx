@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Lock,
   LogOut,
-  MessageCircle,
   Package,
   RefreshCw,
   ShieldAlert,
@@ -30,7 +29,6 @@ import {
   type ExecutivePulseSnapshot,
   type MembershipSummary,
 } from '../types.ts';
-import { buildWhatsAppUrl } from '../utils/whatsappLink.ts';
 import { InlineErrorAlert, useErrorReporter } from './ErrorReporterProvider.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { RestaurantLoginGate } from './RestaurantLoginGate.tsx';
@@ -71,12 +69,6 @@ const PULSE_WS_EVENTS = new Set([
   'feedback:created',
   'feedback:updated',
 ]);
-
-function buildShareWhatsAppHref(phone: string, text: string): string {
-  const direct = buildWhatsAppUrl(phone, text);
-  if (direct) return direct;
-  return `https://wa.me/?text=${encodeURIComponent(text.trim())}`;
-}
 
 function formatTimeAR(iso: string): string {
   try {
@@ -151,8 +143,7 @@ export function ExecutivePulseApp({
   const [planRestrictedMsg, setPlanRestrictedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [livePulseTick, setLivePulseTick] = useState<string>('');
-  const [ownerWaPhone, setOwnerWaPhone] = useState('');
-  const [copiedKey, setCopiedKey] = useState<'summary' | 'shopping' | null>(null);
+  const [copiedShopping, setCopiedShopping] = useState(false);
   const debounceTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -160,31 +151,7 @@ export function ExecutivePulseApp({
     setSnapshot(null);
     setPlanRestrictedMsg(null);
     setErrorMsg(null);
-    if (activeMembership && typeof window !== 'undefined') {
-      try {
-        const savedPhone = window.localStorage.getItem(
-          `siberica_owner_wa_phone_${activeMembership.tenantId}`,
-        );
-        setOwnerWaPhone(savedPhone || '');
-      } catch {
-        setOwnerWaPhone('');
-      }
-    }
   }, [activeMembership?.tenantId]);
-
-  const handlePhoneChange = (nextPhone: string) => {
-    setOwnerWaPhone(nextPhone);
-    if (activeMembership && typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(
-          `siberica_owner_wa_phone_${activeMembership.tenantId}`,
-          nextPhone,
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
-    }
-  };
 
   const loadPulse = useCallback(
     async (silent = false) => {
@@ -217,7 +184,7 @@ export function ExecutivePulseApp({
           setSnapshot(null);
           setPlanRestrictedMsg(
             data.error ||
-              'Pulso Móvil Ejecutivo (/pulso) y el Resumen Nocturno por WhatsApp son exclusivos del Plan Enterprise.',
+              'Pulso Móvil Ejecutivo (/pulso) es exclusivo del Plan Enterprise.',
           );
           setErrorMsg(null);
           return;
@@ -274,12 +241,12 @@ export function ExecutivePulseApp({
     },
   });
 
-  const handleCopyText = async (text: string, target: 'summary' | 'shopping') => {
+  const handleCopyShoppingList = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedKey(target);
+      setCopiedShopping(true);
       window.setTimeout(() => {
-        setCopiedKey((prev) => (prev === target ? null : prev));
+        setCopiedShopping(false);
       }, 2200);
     } catch {
       setErrorMsg('No se pudo copiar al portapapeles en este navegador.');
@@ -290,7 +257,7 @@ export function ExecutivePulseApp({
     return (
       <RestaurantLoginGate
         title="Pulso Móvil Ejecutivo"
-        subtitle="Ingresá con tu cuenta de Administrador para monitorear ventas, caja real, alertas antifraude y generar el Resumen Nocturno desde el celular."
+        subtitle="Ingresá con tu cuenta de Administrador para monitorear ventas, caja real, alertas antifraude y faltantes en vivo desde el celular."
         onLogin={onLogin}
         onDemoEntered={(demo) => {
           onSwitchSession?.(demo.token, demo.user, demo.memberships);
@@ -375,7 +342,7 @@ export function ExecutivePulseApp({
                 Exclusivo Plan Enterprise
               </p>
               <h1 className="font-display text-xl font-extrabold tracking-tight text-[#061B36]">
-                Pulso Móvil Ejecutivo &amp; Resumen Nocturno WhatsApp
+                Pulso Móvil Ejecutivo (/pulso)
               </h1>
               <p className="text-sm leading-relaxed text-slate-600">{planRestrictedMsg}</p>
             </div>
@@ -383,8 +350,8 @@ export function ExecutivePulseApp({
             <div className="rounded-xl border border-[#DCE5F0] bg-[#F8FAFC] p-4 text-left space-y-2 text-xs text-slate-700">
               <p className="font-bold text-[#061B36]">Qué desbloquea Plan Enterprise:</p>
               <p>• App móvil instalable en tu celular con salón, cocina y caja en vivo.</p>
-              <p>• Resumen Nocturno Ejecutivo en 1 clic listo para enviar por WhatsApp.</p>
               <p>• Ventas hoy vs. el mismo día de la semana pasada, alertas antifraude y lista de compras.</p>
+              <p>• Envío de Resumen Nocturno en 30 segundos por WhatsApp desde Caja al finalizar el día.</p>
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -647,70 +614,11 @@ export function ExecutivePulseApp({
 
   const renderCashSection = () => {
     if (!snapshot) return null;
-    const { cashSummary, paymentBreakdownToday, whatsappSummaryText } = snapshot;
-    const whatsappHref = buildShareWhatsAppHref(ownerWaPhone, whatsappSummaryText);
+    const { cashSummary, paymentBreakdownToday } = snapshot;
     const closed = cashSummary.latestClosedRegister;
 
     return (
       <div className="space-y-4">
-        {/* RESUMEN NOCTURNO EJECUTIVO EN 30 SEGUNDOS -> WHATSAPP */}
-        <section className="rounded-2xl border border-[#061B36]/20 bg-white p-4 sm:p-5 space-y-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-blue-700">
-                Resumen Nocturno en 30 Segundos
-              </p>
-              <h2 className="mt-0.5 font-display text-base font-extrabold text-[#061B36]">
-                Enviar reporte ejecutivo al WhatsApp del Dueño
-              </h2>
-            </div>
-            <MessageCircle className="h-5 w-5 shrink-0 text-emerald-600" />
-          </div>
-
-          <label className="block text-xs font-semibold text-slate-700">
-            WhatsApp del dueño (opcional, si lo dejás vacío elegís el contacto al abrir)
-            <input
-              type="tel"
-              value={ownerWaPhone}
-              onChange={(e) => handlePhoneChange(e.target.value)}
-              placeholder="Ej: 1155667788"
-              className="mt-1.5 w-full rounded-xl border border-[#DCE5F0] bg-[#F8FAFC] px-3.5 py-2.5 font-mono text-sm text-[#061B36] focus:border-blue-700 focus:bg-white focus:outline-none"
-            />
-          </label>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-800"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Enviar por WhatsApp
-            </a>
-            <button
-              type="button"
-              onClick={() => void handleCopyText(whatsappSummaryText, 'summary')}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#DCE5F0] bg-white px-4 text-xs font-bold text-[#061B36] hover:bg-slate-50"
-            >
-              {copiedKey === 'summary' ? (
-                <>
-                  <Check className="h-4 w-4 text-emerald-700" />
-                  Texto copiado
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 text-slate-600" />
-                  Copiar resumen
-                </>
-              )}
-            </button>
-          </div>
-
-          <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#DCE5F0] bg-[#F8FAFC] p-3.5 font-mono text-[11px] leading-relaxed text-slate-700">
-            {whatsappSummaryText}
-          </pre>
-        </section>
 
         {/* CAJAS ABIERTAS */}
         <section className="rounded-2xl border border-[#DCE5F0] bg-white p-4 space-y-3">
@@ -969,10 +877,10 @@ export function ExecutivePulseApp({
             {lowStockItems.length > 0 && (
               <button
                 type="button"
-                onClick={() => void handleCopyText(shoppingListText, 'shopping')}
+                onClick={() => void handleCopyShoppingList(shoppingListText)}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#DCE5F0] bg-white px-3 text-xs font-bold text-[#061B36] hover:bg-slate-50"
               >
-                {copiedKey === 'shopping' ? (
+                {copiedShopping ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-emerald-700" />
                     Lista copiada
@@ -1149,7 +1057,7 @@ export function ExecutivePulseApp({
                 className="rounded-xl border border-[#DCE5F0] bg-white p-3 text-left transition-colors hover:border-emerald-300"
               >
                 <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                  <span>Caja / Resumen</span>
+                  <span>Caja Real</span>
                   <Wallet className="h-3.5 w-3.5 text-emerald-700" />
                 </div>
                 <p className="mt-1 font-mono text-base font-extrabold text-emerald-800 tabular-nums">
@@ -1280,7 +1188,7 @@ export function ExecutivePulseApp({
             }`}
           >
             <Wallet className="h-4 w-4" />
-            <span>Caja &amp; WA</span>
+            <span>Caja</span>
           </button>
           <button
             type="button"

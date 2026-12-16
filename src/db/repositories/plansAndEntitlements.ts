@@ -155,7 +155,7 @@ const DEFAULT_SAAS_PLANS_SEED: Array<{
     code: 'Enterprise',
     name: 'Enterprise',
     tagline:
-      'SIBERICA Brain (Piloto Automático 4 pilares), Pulso Móvil (/pulso) + WhatsApp nocturno, Multi-Sucursal (25 sedes) y 15.000 IA/mes',
+      'SIBERICA Brain (Piloto Automático 4 pilares), Pulso Móvil (/pulso), Cierre WhatsApp ($0 en Caja), Multi-Sucursal (25 sedes) y 15.000 IA/mes',
     targetAudience: 'Grupos gastronómicos, franquicias y locales que buscan piloto automático total',
     monthlyPriceCents: 11490000,
     annualPriceCents: 114900000,

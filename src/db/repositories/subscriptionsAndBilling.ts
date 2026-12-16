@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import { hashPassword } from '../../../server/authSession.ts';
 import { decryptSecret } from '../../../server/cryptoSecrets.ts';
 import { dispatchTransactionalEmail } from '../../../server/messaging.ts';
@@ -7,11 +7,13 @@ import {
   invalidateTenantEntitlementsCache,
   invalidateTenantMenuCache,
 } from '../../../server/redisCache.ts';
-import { db } from '../index.ts';
+import { createPool, db } from '../index.ts';
+import { runWithGlobalRls } from '../rls.ts';
 import {
   branches,
   categories,
   diningRooms,
+  fiscalConfigs,
   memberships,
   onboardingVerifications,
   planChangeRequests,
@@ -23,6 +25,13 @@ import {
   type PendingOnboardingPayloadJson,
 } from '../schema.ts';
 import type { SubscriptionInvoiceRecord } from '../../types.ts';
+import {
+  canonicalizePhoneForUniqueness,
+  normalizeCuitDigits,
+  validateArgentineCuit,
+  validateOnboardingPhone,
+} from '../../utils/argentinaValidation.ts';
+import { DEMO_SANDBOX_SLUG } from './demoSandbox.ts';
 import { getSaasSettings } from './saasSettings.ts';
 import {
   ensureDefaultSaasPlans,
@@ -41,12 +50,93 @@ import {
   type TenantStatus,
 } from './shared.ts';
 
+async function assertUniqueOnboardingIdentity(
+  executor: Pick<typeof db, 'select'>,
+  params: {
+    cuitDigits?: string;
+    phoneCanonical: string;
+    excludeEmail?: string;
+  },
+) {
+  const now = new Date();
+
+  const existingBranchPhones = await executor
+    .select({ phone: branches.phone })
+    .from(branches)
+    .innerJoin(tenants, eq(branches.tenantId, tenants.id))
+    .where(ne(tenants.slug, DEMO_SANDBOX_SLUG));
+
+  const phoneTaken = existingBranchPhones.some((row) => {
+    const normalized = canonicalizePhoneForUniqueness(row.phone);
+    return normalized.length >= 8 && normalized === params.phoneCanonical;
+  });
+  if (phoneTaken) {
+    throw new Error(
+      'Ya existe un restaurante o período de prueba registrado con ese WhatsApp/teléfono. Iniciá sesión con tu cuenta existente o usá otro número comercial.',
+    );
+  }
+
+  const activePendings = await executor
+    .select({
+      email: onboardingVerifications.email,
+      payloadJson: onboardingVerifications.payloadJson,
+    })
+    .from(onboardingVerifications)
+    .where(
+      and(
+        isNull(onboardingVerifications.verifiedAt),
+        gt(onboardingVerifications.expiresAt, now),
+        ...(params.excludeEmail ? [ne(onboardingVerifications.email, params.excludeEmail)] : []),
+      ),
+    );
+
+  if (
+    activePendings.some((p) => {
+      const normalized = canonicalizePhoneForUniqueness(p.payloadJson?.phone);
+      return normalized.length >= 8 && normalized === params.phoneCanonical;
+    })
+  ) {
+    throw new Error(
+      'Ese WhatsApp/teléfono ya tiene una verificación de alta en curso con otro correo. Revisá el correo original o aguardá unos minutos.',
+    );
+  }
+
+  if (params.cuitDigits) {
+    const existingFiscalCuits = await executor
+      .select({ cuit: fiscalConfigs.cuit })
+      .from(fiscalConfigs)
+      .innerJoin(tenants, eq(fiscalConfigs.tenantId, tenants.id))
+      .where(ne(tenants.slug, DEMO_SANDBOX_SLUG));
+
+    const cuitTaken = existingFiscalCuits.some(
+      (row) => normalizeCuitDigits(row.cuit) === params.cuitDigits,
+    );
+    if (cuitTaken) {
+      throw new Error(
+        'Ya existe un restaurante registrado con ese CUIT. Iniciá sesión en Acceso Staff o contactanos para agregar una sucursal.',
+      );
+    }
+
+    if (
+      activePendings.some(
+        (p) => normalizeCuitDigits(p.payloadJson?.cuit) === params.cuitDigits,
+      )
+    ) {
+      throw new Error(
+        'Ese CUIT ya tiene una verificación de alta en curso con otro correo. Revisá el correo original o aguardá unos minutos.',
+      );
+    }
+  }
+}
+
 // --- SELF-SERVICE PUBLIC ONBOARDING ---
 export async function startPublicOnboarding(input: {
   restaurantName: string;
   city: string;
   branchName?: string;
   branchAddress?: string;
+  cuit?: string;
+  phone: string;
   adminName?: string;
   adminEmail: string;
   password: string;
@@ -61,6 +151,24 @@ export async function startPublicOnboarding(input: {
     throw new Error('Ingresá el nombre comercial del restaurante (mínimo 2 caracteres).');
   }
   const city = String(input.city || '').trim().slice(0, 80) || 'Buenos Aires';
+
+  const rawCuit = String(input.cuit || '').trim();
+  let formattedCuit: string | undefined;
+  let cuitDigits: string | undefined;
+  if (rawCuit.length > 0) {
+    const cuitCheck = validateArgentineCuit(rawCuit);
+    if (!cuitCheck.valid) {
+      throw new Error(cuitCheck.error);
+    }
+    formattedCuit = cuitCheck.formatted;
+    cuitDigits = cuitCheck.digits;
+  }
+
+  const phoneCheck = validateOnboardingPhone(input.phone);
+  if (!phoneCheck.valid) {
+    throw new Error(phoneCheck.error);
+  }
+
   const adminEmail = String(input.adminEmail || '').trim().toLowerCase();
   if (!adminEmail || !adminEmail.includes('@')) {
     throw new Error('Ingresá un correo electrónico válido para la administración.');
@@ -69,64 +177,78 @@ export async function startPublicOnboarding(input: {
     throw new Error('La contraseña debe tener al menos 6 caracteres.');
   }
 
-  const [existingUser] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, adminEmail))
-    .limit(1);
-  if (existingUser) {
-    throw new Error(
-      'Ya existe una cuenta registrada con ese correo. Iniciá sesión desde Acceso Staff o utilizá otro correo.',
-    );
-  }
-
-  const activePlans = await listSaasPlans(true);
-  const chosenPlan = activePlans.find(
-    (p) => p.code.toLowerCase() === String(input.planCode || 'Pro').trim().toLowerCase(),
-  );
-  if (!chosenPlan) {
-    throw new Error('El plan seleccionado no se encuentra disponible.');
-  }
-
-  const billingCycle: BillingCycle = input.billingCycle === 'annual' ? 'annual' : 'monthly';
-  const startMode = input.startMode === 'pay_now' ? 'pay_now' : 'trial';
-  const { salt, hash } = hashPassword(input.password);
-  const adminName =
-    String(input.adminName || '').trim().slice(0, 80) || `Admin ${restaurantName}`;
-
-  const payloadJson: PendingOnboardingPayloadJson = {
-    restaurantName,
-    city,
-    branchName: String(input.branchName || '').trim().slice(0, 80) || 'Casa Central',
-    branchAddress: String(input.branchAddress || '').trim().slice(0, 140) || city,
-    adminName,
-    adminEmail,
-    passwordSalt: salt,
-    passwordHash: hash,
-    planCode: chosenPlan.code,
-    billingCycle,
-    startMode,
-    paymentGateway: input.paymentGateway || 'card_recurring',
-    cardLast4: String(input.cardLast4 || '').replace(/\D/g, '').slice(-4),
-  };
-
   const verificationCode = String(crypto.randomInt(100000, 999999));
   const codeHash = crypto.createHash('sha256').update(verificationCode).digest('hex');
   const expiresAt = new Date(Date.now() + 15 * 60_000);
 
-  await db
-    .delete(onboardingVerifications)
-    .where(and(eq(onboardingVerifications.email, adminEmail), isNull(onboardingVerifications.verifiedAt)));
+  const { row, chosenPlan } = await runWithGlobalRls(createPool(), async () => {
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, adminEmail))
+      .limit(1);
+    if (existingUser) {
+      throw new Error(
+        'Ya existe una cuenta registrada con ese correo. Iniciá sesión desde Acceso Staff o utilizá otro correo.',
+      );
+    }
 
-  const [row] = await db
-    .insert(onboardingVerifications)
-    .values({
-      email: adminEmail,
-      codeHash,
-      payloadJson,
-      expiresAt,
-    })
-    .returning();
+    await assertUniqueOnboardingIdentity(db, {
+      cuitDigits,
+      phoneCanonical: phoneCheck.canonicalKey,
+      excludeEmail: adminEmail,
+    });
+
+    const activePlans = await listSaasPlans(true);
+    const planFound = activePlans.find(
+      (p) => p.code.toLowerCase() === String(input.planCode || 'Pro').trim().toLowerCase(),
+    );
+    if (!planFound) {
+      throw new Error('El plan seleccionado no se encuentra disponible.');
+    }
+
+    const billingCycle: BillingCycle = input.billingCycle === 'annual' ? 'annual' : 'monthly';
+    const startMode = input.startMode === 'pay_now' ? 'pay_now' : 'trial';
+    const { salt, hash } = hashPassword(input.password);
+    const adminName =
+      String(input.adminName || '').trim().slice(0, 80) || `Admin ${restaurantName}`;
+
+    const payloadJson: PendingOnboardingPayloadJson = {
+      restaurantName,
+      city,
+      branchName: String(input.branchName || '').trim().slice(0, 80) || 'Casa Central',
+      branchAddress: String(input.branchAddress || '').trim().slice(0, 140) || city,
+      ...(formattedCuit ? { cuit: formattedCuit } : {}),
+      phone: phoneCheck.storagePhone,
+      adminName,
+      adminEmail,
+      passwordSalt: salt,
+      passwordHash: hash,
+      planCode: planFound.code,
+      billingCycle,
+      startMode,
+      paymentGateway: input.paymentGateway || 'card_recurring',
+      cardLast4: String(input.cardLast4 || '').replace(/\D/g, '').slice(-4),
+    };
+
+    await db
+      .delete(onboardingVerifications)
+      .where(
+        and(eq(onboardingVerifications.email, adminEmail), isNull(onboardingVerifications.verifiedAt)),
+      );
+
+    const [insertedRow] = await db
+      .insert(onboardingVerifications)
+      .values({
+        email: adminEmail,
+        codeHash,
+        payloadJson,
+        expiresAt,
+      })
+      .returning();
+
+    return { row: insertedRow, chosenPlan: planFound };
+  });
 
   const emailDispatch = await dispatchTransactionalEmail({
     tenantId: null,
@@ -137,7 +259,7 @@ export async function startPublicOnboarding(input: {
   });
 
   console.log(
-    `[SIBERICA Onboarding] Código de verificación para ${adminEmail} (${restaurantName} · Plan ${chosenPlan.code}): ${verificationCode} [Email status: ${emailDispatch.status}]`,
+    `[SIBERICA Onboarding] Código de verificación para ${adminEmail} (${restaurantName} · WhatsApp ${phoneCheck.storagePhone} · Plan ${chosenPlan.code}): ${verificationCode} [Email status: ${emailDispatch.status}]`,
   );
 
   return {
@@ -169,207 +291,256 @@ export async function verifyAndProvisionOnboarding(input: {
   const codeHash = crypto.createHash('sha256').update(cleanCode).digest('hex');
   const now = new Date();
 
-  const provisioned = await db.transaction(async (tx) => {
-    const [pending] = await tx
-      .select()
-      .from(onboardingVerifications)
-      .where(
-        and(
-          eq(onboardingVerifications.id, verificationId),
-          eq(onboardingVerifications.email, cleanEmail),
-          isNull(onboardingVerifications.verifiedAt),
-          gt(onboardingVerifications.expiresAt, now),
-        ),
-      )
-      .limit(1);
+  const provisioned = await runWithGlobalRls(createPool(), async () =>
+    db.transaction(async (tx) => {
+      const [pending] = await tx
+        .select()
+        .from(onboardingVerifications)
+        .where(
+          and(
+            eq(onboardingVerifications.id, verificationId),
+            eq(onboardingVerifications.email, cleanEmail),
+            isNull(onboardingVerifications.verifiedAt),
+            gt(onboardingVerifications.expiresAt, now),
+          ),
+        )
+        .limit(1);
 
-    if (!pending) {
-      throw new Error('El código de verificación expiró o no existe. Solicitá uno nuevo.');
-    }
-    if (pending.codeHash !== codeHash) {
-      throw new Error('El código de verificación ingresado es incorrecto.');
-    }
+      if (!pending) {
+        throw new Error('El código de verificación expiró o no existe. Solicitá uno nuevo.');
+      }
+      if (pending.codeHash !== codeHash) {
+        throw new Error('El código de verificación ingresado es incorrecto.');
+      }
 
-    const [dupUser] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, cleanEmail))
-      .limit(1);
-    if (dupUser) {
-      throw new Error('Este correo ya completó un registro anteriormente.');
-    }
+      const [dupUser] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, cleanEmail))
+        .limit(1);
+      if (dupUser) {
+        throw new Error('Este correo ya completó un registro anteriormente.');
+      }
 
-    const payload = pending.payloadJson;
-    const plan = await getSaasPlanByCode(payload.planCode);
+      const payload = pending.payloadJson;
+      const phoneCheck = validateOnboardingPhone(payload.phone);
+      if (!phoneCheck.valid) {
+        throw new Error(phoneCheck.error);
+      }
 
-    const baseSlug = payload.restaurantName
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    const slug = `${baseSlug || 'restaurante'}-${crypto.randomUUID().slice(0, 4)}`;
+      let optionalCuitFormatted: string | undefined;
+      let optionalCuitDigits: string | undefined;
+      if (payload.cuit && String(payload.cuit).trim().length > 0) {
+        const cuitCheck = validateArgentineCuit(payload.cuit);
+        if (!cuitCheck.valid) {
+          throw new Error(cuitCheck.error);
+        }
+        optionalCuitFormatted = cuitCheck.formatted;
+        optionalCuitDigits = cuitCheck.digits;
+      }
 
-    const isFreePlan = plan.monthlyPriceCents === 0 && plan.annualPriceCents === 0;
-    const isTrial = !isFreePlan && payload.startMode !== 'pay_now' && plan.trialDays > 0;
-    const trialEndsAt = isTrial
-      ? new Date(now.getTime() + plan.trialDays * 24 * 60 * 60_000)
-      : null;
-    const periodDays = payload.billingCycle === 'annual' ? 365 : 30;
-    const currentPeriodEnd = isFreePlan
-      ? null
-      : isTrial
-        ? trialEndsAt
-        : new Date(now.getTime() + periodDays * 24 * 60 * 60_000);
+      // Deterministic transaction-scoped advisory locks prevent concurrent race registrations
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${`siberica_onboard_phone:${phoneCheck.canonicalKey}`})::bigint)`,
+      );
+      if (optionalCuitDigits) {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(${`siberica_onboard_cuit:${optionalCuitDigits}`})::bigint)`,
+        );
+      }
 
-    const gwLabel = isFreePlan
-      ? 'Starter Free ($0/mes · sin tarjeta)'
-      : payload.paymentGateway === 'mercadopago_saas'
-        ? 'Mercado Pago Suscripciones'
-        : payload.paymentGateway === 'transfer'
-          ? 'Transferencia Bancaria'
-          : `Tarjeta Débito/Crédito${payload.cardLast4 ? ` •••• ${payload.cardLast4}` : ''}`;
+      await assertUniqueOnboardingIdentity(tx, {
+        cuitDigits: optionalCuitDigits,
+        phoneCanonical: phoneCheck.canonicalKey,
+        excludeEmail: cleanEmail,
+      });
 
-    const activeSettings = await getSaasSettings();
-    const [tenant] = await tx
-      .insert(tenants)
-      .values({
-        name: payload.restaurantName,
-        slug,
-        city: payload.city,
-        currency: 'ARS',
-        plan: plan.code,
-        status: 'active',
-        billingCycle: payload.billingCycle,
-        subscriptionStatus: isTrial ? 'trialing' : 'active',
-        trialEndsAt,
-        currentPeriodEnd,
-        autoRenew: isFreePlan ? false : true,
-        billingEmail: payload.adminEmail,
-        paymentMethodLabel: isTrial ? 'Período de prueba (sin cargo aún)' : gwLabel,
-        onboardingStep: 1,
-        onboardingCompleted: false,
-        appVersion: activeSettings.systemVersion || '1.0.0',
-      })
-      .returning();
+      const plan = await getSaasPlanByCode(payload.planCode);
 
-    const [branch] = await tx
-      .insert(branches)
-      .values({
-        tenantId: tenant.id,
-        name: payload.branchName || 'Casa Central',
-        address: payload.branchAddress || payload.city,
-        phone: '',
-        isActive: true,
-      })
-      .returning();
+      const baseSlug = payload.restaurantName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const slug = `${baseSlug || 'restaurante'}-${crypto.randomUUID().slice(0, 4)}`;
 
-    const [room] = await tx
-      .insert(diningRooms)
-      .values({
-        tenantId: tenant.id,
-        branchId: branch.id,
-        name: 'Salón Principal',
-      })
-      .returning();
+      const isFreePlan = plan.monthlyPriceCents === 0 && plan.annualPriceCents === 0;
+      const isTrial = !isFreePlan && payload.startMode !== 'pay_now' && plan.trialDays > 0;
+      const trialEndsAt = isTrial
+        ? new Date(now.getTime() + plan.trialDays * 24 * 60 * 60_000)
+        : null;
+      const periodDays = payload.billingCycle === 'annual' ? 365 : 30;
+      const currentPeriodEnd = isFreePlan
+        ? null
+        : isTrial
+          ? trialEndsAt
+          : new Date(now.getTime() + periodDays * 24 * 60 * 60_000);
 
-    const [initialTable] = await tx
-      .insert(tables)
-      .values({
-        tenantId: tenant.id,
-        branchId: branch.id,
-        diningRoomId: room.id,
-        code: 'M-01',
-        seats: 4,
-        qrToken: `qr-${tenant.id}-m-01-${crypto.randomUUID().slice(0, 6)}`,
-        status: 'available',
-      })
-      .returning();
+      const gwLabel = isFreePlan
+        ? 'Starter Free ($0/mes · sin tarjeta)'
+        : payload.paymentGateway === 'mercadopago_saas'
+          ? 'Mercado Pago Suscripciones'
+          : payload.paymentGateway === 'transfer'
+            ? 'Transferencia Bancaria'
+            : `Tarjeta Débito/Crédito${payload.cardLast4 ? ` •••• ${payload.cardLast4}` : ''}`;
 
-    await tx.insert(categories).values({
-      tenantId: tenant.id,
-      name: 'Platos Principales',
-      sortOrder: 1,
-    });
-
-    const userUid = `usr-${crypto.randomUUID()}`;
-    const [createdUser] = await tx
-      .insert(users)
-      .values({
-        uid: userUid,
-        email: payload.adminEmail,
-        displayName: payload.adminName,
-        passwordSalt: payload.passwordSalt,
-        passwordHash: payload.passwordHash,
-        isActive: true,
-        isGlobalOwner: false,
-      })
-      .returning();
-
-    const [createdMembership] = await tx
-      .insert(memberships)
-      .values({
-        tenantId: tenant.id,
-        branchId: branch.id,
-        email: payload.adminEmail,
-        userUid,
-        role: 'restaurant_admin',
-        isActive: true,
-      })
-      .returning();
-
-    let initialInvoice: typeof subscriptionInvoices.$inferSelect | null = null;
-    if (!isTrial && !isFreePlan) {
-      const amountCents =
-        payload.billingCycle === 'annual' ? plan.annualPriceCents : plan.monthlyPriceCents;
-      const [inv] = await tx
-        .insert(subscriptionInvoices)
+      const activeSettings = await getSaasSettings();
+      const [tenant] = await tx
+        .insert(tenants)
         .values({
-          tenantId: tenant.id,
-          planCode: plan.code,
-          billingCycle: payload.billingCycle,
-          amountCents,
+          name: payload.restaurantName,
+          slug,
+          city: payload.city,
           currency: 'ARS',
-          status: 'paid',
-          paymentGateway: payload.paymentGateway || 'card_recurring',
-          externalReference: `SUB-${tenant.id}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-          periodStart: now,
-          periodEnd: currentPeriodEnd!,
-          paidAt: now,
+          plan: plan.code,
+          status: 'active',
+          billingCycle: payload.billingCycle,
+          subscriptionStatus: isTrial ? 'trialing' : 'active',
+          trialEndsAt,
+          currentPeriodEnd,
+          autoRenew: isFreePlan ? false : true,
+          billingEmail: payload.adminEmail,
+          paymentMethodLabel: isTrial ? 'Período de prueba (sin cargo aún)' : gwLabel,
+          onboardingStep: 1,
+          onboardingCompleted: false,
+          appVersion: activeSettings.systemVersion || '1.0.0',
         })
         .returning();
-      initialInvoice = inv;
-    }
 
-    await tx
-      .update(onboardingVerifications)
-      .set({ verifiedAt: now })
-      .where(eq(onboardingVerifications.id, pending.id));
+      const [branch] = await tx
+        .insert(branches)
+        .values({
+          tenantId: tenant.id,
+          name: payload.branchName || 'Casa Central',
+          address: payload.branchAddress || payload.city,
+          phone: phoneCheck.storagePhone,
+          isActive: true,
+        })
+        .returning();
 
-    return {
-      tenant: serializeSafeTenant(tenant),
-      branch,
-      room,
-      initialTable,
-      initialInvoice,
-      user: {
-        uid: createdUser.uid,
-        email: createdUser.email,
-        displayName: createdUser.displayName,
-      },
-      memberships: [
-        {
-          id: createdMembership.id,
+      if (optionalCuitFormatted) {
+        await tx.insert(fiscalConfigs).values({
+          tenantId: tenant.id,
+          legalName: payload.restaurantName,
+          cuit: optionalCuitFormatted,
+          taxCondition: 'Responsable Inscripto',
+          pointOfSale: '0001',
+          emissionMode: 'electronic_wsfe',
+          defaultVatRate: 21,
+          allowInvoiceWithoutOpenRegister: false,
+          afipEnvironment: 'homologacion',
+        });
+      }
+
+      const [room] = await tx
+        .insert(diningRooms)
+        .values({
           tenantId: tenant.id,
           branchId: branch.id,
-          role: 'restaurant_admin' as StaffRole,
+          name: 'Salón Principal',
+        })
+        .returning();
+
+      const [initialTable] = await tx
+        .insert(tables)
+        .values({
+          tenantId: tenant.id,
+          branchId: branch.id,
+          diningRoomId: room.id,
+          code: 'M-01',
+          seats: 4,
+          qrToken: `qr-${tenant.id}-m-01-${crypto.randomUUID().slice(0, 6)}`,
+          status: 'available',
+        })
+        .returning();
+
+      await tx.insert(categories).values({
+        tenantId: tenant.id,
+        name: 'Platos Principales',
+        sortOrder: 1,
+      });
+
+      const userUid = `usr-${crypto.randomUUID()}`;
+      const [createdUser] = await tx
+        .insert(users)
+        .values({
+          uid: userUid,
+          email: payload.adminEmail,
+          displayName: payload.adminName,
+          passwordSalt: payload.passwordSalt,
+          passwordHash: payload.passwordHash,
           isActive: true,
-          tenantName: tenant.name,
-          tenantStatus: tenant.status as TenantStatus,
+          isGlobalOwner: false,
+        })
+        .returning();
+
+      const [createdMembership] = await tx
+        .insert(memberships)
+        .values({
+          tenantId: tenant.id,
+          branchId: branch.id,
+          email: payload.adminEmail,
+          userUid,
+          role: 'restaurant_admin',
+          isActive: true,
+        })
+        .returning();
+
+      let initialInvoice: typeof subscriptionInvoices.$inferSelect | null = null;
+      if (!isTrial && !isFreePlan) {
+        const amountCents =
+          payload.billingCycle === 'annual' ? plan.annualPriceCents : plan.monthlyPriceCents;
+        const [inv] = await tx
+          .insert(subscriptionInvoices)
+          .values({
+            tenantId: tenant.id,
+            planCode: plan.code,
+            billingCycle: payload.billingCycle,
+            amountCents,
+            currency: 'ARS',
+            status: 'paid',
+            paymentGateway: payload.paymentGateway || 'card_recurring',
+            externalReference: `SUB-${tenant.id}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+            periodStart: now,
+            periodEnd: currentPeriodEnd!,
+            paidAt: now,
+          })
+          .returning();
+        initialInvoice = inv;
+      }
+
+      await tx
+        .update(onboardingVerifications)
+        .set({ verifiedAt: now })
+        .where(eq(onboardingVerifications.id, pending.id));
+
+      return {
+        tenant: serializeSafeTenant(tenant),
+        branch,
+        room,
+        initialTable,
+        initialInvoice,
+        cuit: optionalCuitFormatted || '',
+        user: {
+          uid: createdUser.uid,
+          email: createdUser.email,
+          displayName: createdUser.displayName,
         },
-      ],
-    };
-  });
+        memberships: [
+          {
+            id: createdMembership.id,
+            tenantId: tenant.id,
+            branchId: branch.id,
+            role: 'restaurant_admin' as StaffRole,
+            isActive: true,
+            tenantName: tenant.name,
+            tenantStatus: tenant.status as TenantStatus,
+          },
+        ],
+      };
+    }),
+  );
 
   await writeAudit({
     tenantId: provisioned.tenant.id,
@@ -379,7 +550,7 @@ export async function verifyAndProvisionOnboarding(input: {
     action: 'SELF_SERVICE_ONBOARDING_COMPLETED',
     entityType: 'Tenant',
     entityId: String(provisioned.tenant.id),
-    details: `Alta autogestionada completada para "${provisioned.tenant.name}" en plan ${provisioned.tenant.plan} (${provisioned.tenant.subscriptionStatus}).`,
+    details: `Alta autogestionada completada para "${provisioned.tenant.name}" (WhatsApp ${provisioned.branch.phone}${provisioned.cuit ? ` · CUIT ${provisioned.cuit}` : ''}) en plan ${provisioned.tenant.plan} (${provisioned.tenant.subscriptionStatus}).`,
   });
 
   return provisioned;

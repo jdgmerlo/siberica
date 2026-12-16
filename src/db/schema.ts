@@ -923,6 +923,8 @@ export interface PendingOnboardingPayloadJson {
   city: string;
   branchName: string;
   branchAddress: string;
+  cuit?: string;
+  phone: string;
   adminName: string;
   adminEmail: string;
   passwordSalt: string;

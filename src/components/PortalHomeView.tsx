@@ -68,7 +68,7 @@ export function PortalHomeView({ systemVersion }: PortalHomeViewProps) {
       path: '/pulso',
       role: 'Plan Enterprise · App instalable en celular',
       description:
-        'Tablero móvil en vivo para el dueño: ventas vs. semana pasada, plata real en caja, alertas antifraude, faltantes y Resumen Nocturno WhatsApp.',
+        'Tablero móvil en vivo para el dueño: ventas vs. semana pasada, plata real en caja, alertas antifraude y lista de faltantes para comprar.',
       icon: Smartphone,
       accent: 'bg-[#061B36] text-sky-300 border border-[#0C284D]',
     },

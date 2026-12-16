@@ -18,6 +18,7 @@ import {
   type SaasPlanRecord,
   type Tenant,
 } from '../../types.ts';
+import { validateOnboardingPhone } from '../../utils/argentinaValidation.ts';
 import { InlineErrorAlert } from '../ErrorReporterProvider.tsx';
 
 export interface OnboardingAuthSuccessPayload {
@@ -55,6 +56,7 @@ export function SaasOnboardingWizard({
   const [city, setCity] = useState('Buenos Aires');
   const [branchName, setBranchName] = useState('Casa Central');
   const [branchAddress, setBranchAddress] = useState('');
+  const [phone, setPhone] = useState('');
   const [startTrial, setStartTrial] = useState(true);
   const [paymentGateway, setPaymentGateway] = useState<'mercadopago' | 'stripe' | 'transfer'>(
     'mercadopago',
@@ -86,6 +88,13 @@ export function SaasOnboardingWizard({
   const handleStartOnboarding = async (e: FormEvent) => {
     e.preventDefault();
     setOnboardingError(null);
+
+    const phoneCheck = validateOnboardingPhone(phone);
+    if (!phoneCheck.valid) {
+      setOnboardingError(phoneCheck.error);
+      return;
+    }
+
     setOnboardingSubmitting(true);
     const chosenPlan = plans.find((p) => p.code === selectedPlanCode);
     const isFreeChosen = Boolean(chosenPlan && chosenPlan.monthlyPriceCents === 0);
@@ -101,6 +110,7 @@ export function SaasOnboardingWizard({
           city: city.trim(),
           branchName: branchName.trim() || 'Casa Central',
           branchAddress: branchAddress.trim(),
+          phone: phone.trim(),
           planCode: selectedPlanCode,
           billingCycle,
           startMode: effectiveMode,
@@ -291,6 +301,22 @@ export function SaasOnboardingWizard({
                       />
                     </label>
                   </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    WhatsApp / Teléfono único del local
+                    <input
+                      type="tel"
+                      required
+                      maxLength={24}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+54 9 11 4567-8901"
+                      className="mt-1 w-full rounded-xl border border-[#DCE5F0] bg-white px-3.5 py-2.5 text-sm focus:border-blue-700 focus:outline-none"
+                    />
+                    <span className="mt-1 block text-[11px] font-normal text-slate-500">
+                      Validación anti-multicuentas: un número único habilita una sola prueba gratuita. No necesitás CUIT para empezar.
+                    </span>
+                  </label>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block text-xs font-semibold text-slate-700">

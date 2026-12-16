@@ -1592,6 +1592,7 @@ export function WaiterKitchenApp({
             {onSwitchSession && entitlements?.plan?.featuresJson?.staffPinAntifraud && (
               <QuickPinSwitchButton
                 authToken={authToken}
+                tenantId={activeMembership.tenantId}
                 currentEmail={authUser.email}
                 currentRoleLabel={ROLE_LABELS[activeMembership.role]}
                 darkSurface
